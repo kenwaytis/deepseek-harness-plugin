@@ -2,6 +2,19 @@ import { z } from 'zod'
 import { defineDomain, domainTable } from '@deepseek-ai/dsh-storage-domain'
 import { subscription, route } from './provider.js'
 
+import { capabilities, levels } from './capabilities.js'
+
+const overrideSchema = z
+  .object({
+    contextWindow: z.number().int().positive().optional(),
+    efforts: z.array(z.enum(levels)).min(1).optional(),
+  })
+  .strict()
+const preferences = defineDomain({
+  name: 'paidax_chatgpt_capabilities',
+  version: 1,
+  tables: { overrides: domainTable(overrideSchema) },
+})
 export const name = 'paidax-chatgpt'
 export const inject = ['llm', 'credentials', 'connection', 'storageDomain']
 const state = defineDomain({
@@ -18,7 +31,14 @@ export async function apply(ctx) {
   const db = await ctx.storageDomain.open(state)
   const catalog = db.table('catalog'),
     fast = db.table('fast')
-  const provider = subscription(ctx, (id) => fast.get(id) === true)
+  const settings = await ctx.storageDomain.open(preferences)
+  ctx.effect(() => () => settings.close())
+  const overrides = settings.table('overrides')
+  const provider = subscription(
+    ctx,
+    (id) => fast.get(id) === true,
+    (id) => overrides.get(id),
+  )
   provider.build(catalog.get('models') ?? [])
   const registration = ctx.llm.registerAdapter([route], provider.adapter)
   let attempt,
@@ -130,6 +150,42 @@ export async function apply(ctx) {
             registration.replace([route])
             failure = ''
             break
+          case 'capability': {
+            const id = data.model
+            if (!catalog.get('models')?.some((x) => x.id === id))
+              return reply({ error: '未知模型' }, 400)
+            const current = overrides.get(id) ?? {},
+              { defaults, view } = capabilities(id, current)
+            const next = { ...current }
+            if (data.field === 'reset') {
+              await overrides.delete(id)
+            } else {
+              if (
+                data.field === 'contextWindow' &&
+                Number.isSafeInteger(data.value) &&
+                data.value > 0
+              ) {
+                if (data.value === defaults.contextWindow)
+                  delete next.contextWindow
+                else next.contextWindow = data.value
+              } else if (
+                data.field === 'efforts' &&
+                Array.isArray(data.value) &&
+                data.value.length &&
+                data.value.every((x) => view.choices.includes(x)) &&
+                new Set(data.value).size === data.value.length
+              ) {
+                const list = levels.filter((x) => data.value.includes(x))
+                if (list.join() === defaults.efforts.join()) delete next.efforts
+                else next.efforts = list
+              } else return reply({ error: '无效的模型设置' }, 400)
+              if (Object.keys(next).length) await overrides.put(id, next)
+              else await overrides.delete(id)
+            }
+            provider.build(catalog.get('models') ?? [])
+            registration.replace([route])
+            break
+          }
           case 'fast':
             if (
               typeof data.enabled !== 'boolean' ||
@@ -149,6 +205,7 @@ export async function apply(ctx) {
           error: failure,
           models: (catalog.get('models') ?? []).map((x) => ({
             ...x,
+            ...capabilities(x.id, overrides.get(x.id)).view,
             fast: fast.get(x.id) === true,
           })),
         })

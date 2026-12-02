@@ -39,8 +39,8 @@ it('loads four external bundles, connects an isolated subscription and keeps Fas
         return Response.json({
           models: [
             {
-              slug: 'gpt-4.1',
-              display_name: 'Account GPT',
+              slug: 'gpt-6.2-sol',
+              display_name: 'GPT-6.2 Sol',
               visibility: 'list',
             },
           ],
@@ -135,14 +135,48 @@ it('loads four external bundles, connects an isolated subscription and keeps Fas
         state: url.searchParams.get('state')!,
       }).toString()
       expect((await original(callback)).status).toBe(200)
-      const fast = page.getByRole('checkbox', { name: 'Account GPT · Fast' })
+      const fast = page.getByRole('switch', { name: 'GPT-6.2 Sol · Fast' })
       await fast.click()
       await expect.poll(() => fast.isChecked()).toBe(true)
       await expect
         .poll(async () => (await account('state')).models)
-        .toMatchObject([{ id: 'gpt-4.1', fast: true }])
+        .toMatchObject([
+          {
+            id: 'gpt-6.2-sol',
+            fast: true,
+            contextWindow: 272000,
+            efforts: ['low', 'medium', 'high', 'xhigh', 'max'],
+          },
+        ])
+      await page
+        .getByRole('button', { name: 'GPT-6.2 Sol', exact: true })
+        .click()
+      const budget = page.getByRole('spinbutton', {
+        name: 'GPT-6.2 Sol 上下文预算',
+      })
+      await budget.fill('1050000')
+      await budget.press('Enter')
+      await expect
+        .poll(async () => (await account('state')).models[0].contextWindow)
+        .toBe(1050000)
+      const low = page.getByRole('button', { name: 'low', exact: true })
+      await low.click()
+      await expect
+        .poll(async () => (await account('state')).models[0].efforts)
+        .toEqual(['medium', 'high', 'xhigh', 'max'])
+      const info = await scaffold.ctx.llm.resolveModelInfo(
+        'paidax-chatgpt',
+        'gpt-6.2-sol',
+      )
+      expect(info.context.contextWindow).toBe(1050000)
+      expect(info.reasoning?.efforts.map((x) => x.id)).toEqual([
+        'medium',
+        'high',
+        'xhigh',
+        'max',
+      ])
       expect(await scaffold.ctx.llm.listModels('paidax-chatgpt')).toMatchObject(
-        [{ id: 'gpt-4.1' }],
+        [{ id: 'gpt-6.2-sol' }],
       )
       await scaffold.ctx.pluginManager.setBundleEnabled(
         '@paidax/dsh-chatgpt',
@@ -166,13 +200,24 @@ it('loads four external bundles, connects an isolated subscription and keeps Fas
         .poll(async () => await account('state'))
         .toMatchObject({
           connected: true,
-          models: [{ id: 'gpt-4.1', fast: true }],
+          models: [
+            {
+              id: 'gpt-6.2-sol',
+              fast: true,
+              contextWindow: 1050000,
+              efforts: ['medium', 'high', 'xhigh', 'max'],
+            },
+          ],
         })
       const ctx = scaffold.ctx
       const handle = await ctx.agents.create({
         sessionId: 'paidax-e2e',
         meta: { cwd: scaffold.workspaceCwd },
-        agentOptions: { provider: 'paidax-chatgpt', model: 'gpt-4.1' },
+        agentOptions: {
+          provider: 'paidax-chatgpt',
+          model: 'gpt-6.2-sol',
+          reasoningEffort: 'high',
+        },
         setup: (c) =>
           ctx.agentPresets.mount(c, 'standard').then(() => undefined),
       })
@@ -194,7 +239,10 @@ it('loads four external bundles, connects an isolated subscription and keeps Fas
         expect(requests).toHaveLength(4)
         expect(
           requests.every(
-            (r) => r.service_tier === 'priority' && r.store === false,
+            (r) =>
+              r.service_tier === 'priority' &&
+              r.store === false &&
+              (r.reasoning as { effort: string })?.effort === 'high',
           ),
         ).toBe(true)
         const projection = ctx.sessionProjections.snapshot(
@@ -212,6 +260,13 @@ it('loads four external bundles, connects an isolated subscription and keeps Fas
       } finally {
         await handle.dispose()
       }
+      await account('capability', { model: 'gpt-6.2-sol', field: 'reset' })
+      expect((await account('state')).models[0]).toMatchObject({
+        fast: true,
+        custom: false,
+        contextWindow: 272000,
+        efforts: ['low', 'medium', 'high', 'xhigh', 'max'],
+      })
       await account('disconnect')
       expect(await scaffold.ctx.llm.listModels('paidax-chatgpt')).toEqual([])
     } finally {

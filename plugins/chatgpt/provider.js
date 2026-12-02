@@ -1,7 +1,6 @@
 import {
   builtinModels,
   builtinProviders,
-  getBuiltinModels,
 } from '@earendil-works/pi-ai/providers/all'
 import { credentialKey } from '@deepseek-ai/dsh-credentials'
 import {
@@ -12,12 +11,13 @@ import {
 import { PiAiAdapter } from '@deepseek-ai/dsh-llm-pi-ai'
 import { randomUUID } from 'node:crypto'
 
+import { capabilities } from './capabilities.js'
 export const route = 'paidax-chatgpt'
 const endpoint = 'https://api.openai.com/v1'
 const grantKey = credentialKey(route, 'subscription'),
   deviceKey = credentialKey(route, 'device')
 const label = 'ChatGPT 订阅'
-export function subscription(ctx, fast) {
+export function subscription(ctx, fast, override = () => undefined) {
   const base = builtinProviders().find((p) => p.id === 'openai')
   if (!base?.auth.oauth) throw new Error('pi-ai does not provide ChatGPT OAuth')
   const credentials = {
@@ -57,7 +57,6 @@ export function subscription(ctx, fast) {
     credentials,
     authContext: { env: async () => undefined, fileExists: async () => false },
   }
-  const catalog = new Map(getBuiltinModels('openai').map((x) => [x.id, x]))
   let profiles
   const wireOptions = (model, options) =>
     fast(model.id)
@@ -71,13 +70,7 @@ export function subscription(ctx, fast) {
       : options
   function build(rows) {
     const models = rows.map(({ id, name }) => ({
-      ...(catalog.get(id) ?? {
-        input: ['text'],
-        reasoning: false,
-        contextWindow: 32768,
-        maxTokens: 4096,
-        cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-      }),
+      ...capabilities(id, override(id)).model,
       id,
       name,
       api: 'openai-responses',

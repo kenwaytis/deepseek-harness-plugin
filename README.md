@@ -8,10 +8,10 @@
 npm run pack:plugins
 ```
 
-产生 `artifacts/paidax-dsh-{chatgpt,discuss,todo,reader}-0.1.0.tgz`。首次启动 Desktop 以创建 profile。可以在插件页按本地包路径安装并启用；也可以在 Desktop **完全退出后**用该安装提供的 `dsh` 命令逐包添加（不是另装的 npm 版 `dsh`）：
+产生 `artifacts/paidax-dsh-<插件名>-<版本>.tgz`。升级时只选择每个插件的目标版本，不重复安装旧包。首次启动 Desktop 以创建 profile。可以在插件页按本地包路径安装并启用；也可以在 Desktop **完全退出后**用该安装提供的 `dsh` 命令逐包添加（不是另装的 npm 版 `dsh`）：
 
 ```sh
-for pkg in "$PWD"/artifacts/*.tgz; do
+for pkg in "$PWD"/artifacts/paidax-dsh-{chatgpt-0.2.0,discuss-0.1.0,todo-0.1.0,reader-0.1.0}.tgz; do
   dsh plugin --profile desktop add "$pkg" || break
 done
 ```
@@ -23,7 +23,11 @@ done
 | `@paidax/dsh-discuss` | 输入 `/discuss <任务>`，可带附件。它把任务和一次性讨论要求作为一条普通用户消息入队；要求先查代码、用 `ask_user_question` 逐题等待。后续消息不再自动添加指令。原生 `/plan` 保持不变。 |
 | `@paidax/dsh-todo` | 不替换 `todo_write`。`todo_read` 按本 Agent 会话读取最近一次原生日志中的整份清单；新回合原生面板收起时，由插件面板补位，不重复显示。写空列表会清空，多个进行中项不变。无提醒、无额外消息。 |
 | `@paidax/dsh-reader` | 安装后到网页访问设置，将**抓取**提供方切换为 **HTTP → Jina Reader (404/504)**，搜索选择不动。先由 Harness 的 HTTP 抓取器读取 URL，只有 HTTP 404/504 才尝试匿名 Reader。结果注明回退来源；不转交认证头、片段、带查询参数的地址、内网/本地地址或非默认端口。取消、鉴权错误和策略拒绝不转发；Reader 本身失败不触发更多回退。卸载前把抓取提供方切回 HTTP。 |
-| `@paidax/dsh-chatgpt` | **设置 → 模型 → ChatGPT 订阅**，重新登录一次，选 `paidax-chatgpt` 来源的模型。原生 `openai` 仍用于 API key。插件卡片可刷新模型、按模型启停 Fast 或断开本地授权。Fast 开启时才发送 `service_tier: priority`；不保证账号获准优先处理。 |
+| `@paidax/dsh-chatgpt` | **设置 → 模型 → ChatGPT 订阅**，重新登录一次，选 `paidax-chatgpt` 来源的模型。原生 `openai` 仍用于 API key。模型行可直接切换 Fast；展开后可修改上下文预算与可选推理档位。预算在 Enter 或离开输入框时保存。「恢复默认」只清除该模型的能力覆盖，不改 Fast。Fast 开启时才发送 `service_tier: priority`；不保证账号获准优先处理。 |
+
+### 模型能力
+
+插件随包携带 `@earendil-works/pi-ai@1.6.0` 的 OpenAI Responses 模型目录数据，独立于 1.3.0 的传输依赖；更新数据时运行 `node scripts/snapshot-chatgpt-catalog.js /path/to/pi-ai`。只有账号已发现的模型才会出现在选择器里。个人覆盖按字段优先；无覆盖则采用目录。目录未收录时显示「预设」：272,000 tokens，推理档位 `low / medium / high / xhigh / max`。本地预算不改变服务端限额。0.1.0 升级后直接复用已保存的模型列表、授权及 Fast 设置。
 
 ### 从内置订阅切换
 
