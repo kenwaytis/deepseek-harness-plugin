@@ -17,6 +17,40 @@ const endpoint = 'https://api.openai.com/v1'
 const grantKey = credentialKey(route, 'subscription'),
   deviceKey = credentialKey(route, 'device')
 const label = 'ChatGPT 订阅'
+const overloadMessage =
+  /^(?:(?:Error Code )?[\w-]+:\s*)?Our servers are currently overloaded\. Please try again later\.$/i
+
+async function* classifySubscriptionErrors(stream) {
+  for await (const chunk of stream) {
+    const reason = chunk.type === 'finish' ? chunk.reason : undefined
+    if (
+      reason?.kind === 'error' &&
+      reason.failure.code === 'PI_AI_ERROR' &&
+      overloadMessage.test(reason.failure.message.trim())
+    ) {
+      // Keep the provider message; the Agent's retry policy handles SERVER.
+      yield {
+        ...chunk,
+        reason: { ...reason, failure: { ...reason.failure, code: 'SERVER' } },
+      }
+    } else yield chunk
+  }
+}
+
+class SubscriptionAdapter extends PiAiAdapter {
+  stream(options) {
+    return classifySubscriptionErrors(super.stream(options))
+  }
+
+  async prepareCall(...args) {
+    const call = await super.prepareCall(...args)
+    return {
+      ...call,
+      stream: (options) => classifySubscriptionErrors(call.stream(options)),
+    }
+  }
+}
+
 export function subscription(ctx, fast, override = () => undefined) {
   const base = builtinProviders().find((p) => p.id === 'openai')
   if (!base?.auth.oauth) throw new Error('pi-ai does not provide ChatGPT OAuth')
@@ -111,7 +145,7 @@ export function subscription(ctx, fast, override = () => undefined) {
   const collection = builtinModels(auth)
   collection.clearProviders()
   collection.setProvider(build([]))
-  const adapter = new PiAiAdapter({
+  const adapter = new SubscriptionAdapter({
     profiles: () => profiles,
     auth,
     async resolveApiKey() {

@@ -29,6 +29,12 @@ function fakeContext(hasGrant = true) {
     },
   }
 }
+function sse(events) {
+  return new Response(
+    events.map((v) => `data: ${JSON.stringify(v)}\n\n`).join(''),
+    { headers: { 'content-type': 'text/event-stream' } },
+  )
+}
 function response() {
   const item = {
     type: 'message',
@@ -36,25 +42,20 @@ function response() {
     role: 'assistant',
     content: [{ type: 'output_text', text: 'ok', annotations: [] }],
   }
-  return new Response(
-    [
-      { type: 'response.created', response: { id: 'r' } },
-      { type: 'response.output_item.added', output_index: 0, item },
-      { type: 'response.output_item.done', output_index: 0, item },
-      {
-        type: 'response.completed',
-        response: {
-          id: 'r',
-          status: 'completed',
-          output: [item],
-          usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2 },
-        },
+  return sse([
+    { type: 'response.created', response: { id: 'r' } },
+    { type: 'response.output_item.added', output_index: 0, item },
+    { type: 'response.output_item.done', output_index: 0, item },
+    {
+      type: 'response.completed',
+      response: {
+        id: 'r',
+        status: 'completed',
+        output: [item],
+        usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2 },
       },
-    ]
-      .map((v) => `data: ${JSON.stringify(v)}\n\n`)
-      .join(''),
-    { headers: { 'content-type': 'text/event-stream' } },
-  )
+    },
+  ])
 }
 test('account discovery and Responses stay subscription-only; Fast is an outbound field, not a second model', async (t) => {
   let fast = false
@@ -93,6 +94,44 @@ test('account discovery and Responses stay subscription-only; Fast is an outboun
   assert.ok(requests.every((b) => b.store === false && b.stream === true))
   await p.disconnect()
   assert.deepEqual(await p.adapter.listModels(route), [])
+})
+test('only the explicit overload becomes SERVER; streaming alone does not retry', async (t) => {
+  const p = subscription(fakeContext(), () => false)
+  p.build([row])
+  const request = { provider: route, model: row.id, messages: [], tools: [] }
+  const overload = 'Our servers are currently overloaded. Please try again later.'
+  let event
+  const fetch = t.mock.method(globalThis, 'fetch', async (input, init) => {
+    assert.equal(
+      new Request(input, init).url,
+      'https://api.openai.com/v1/responses',
+    )
+    return sse([event])
+  })
+  for (const [message, code, type] of [
+    [overload, 'SERVER', 'response.failed'],
+    [overload, 'SERVER', 'error'],
+    ['An unclassified service error.', 'PI_AI_ERROR', 'response.failed'],
+    ['Invalid request.', 'INVALID_REQUEST', 'response.failed'],
+  ]) {
+    const error = { code: 'server_error', message }
+    event = type === 'error'
+      ? { type, ...error }
+      : { type, response: { status: 'failed', error } }
+    const prepared = await p.adapter.prepareCall(route, row.id)
+    for (const stream of [p.adapter.stream(request), prepared.stream(request)]) {
+      const requestsBefore = fetch.mock.callCount()
+      const chunks = await Array.fromAsync(stream)
+      assert.deepEqual(chunks.at(-1)?.reason, {
+        kind: 'error',
+        failure: {
+          code,
+          message: `${type === 'error' ? 'Error Code ' : ''}server_error: ${message}`,
+        },
+      })
+      assert.equal(fetch.mock.callCount() - requestsBefore, 1)
+    }
+  }
 })
 test('no subscription means no request even when OPENAI_API_KEY is present', async (t) => {
   const old = process.env.OPENAI_API_KEY

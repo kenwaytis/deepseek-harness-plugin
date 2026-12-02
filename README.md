@@ -1,6 +1,6 @@
 # paidax 的 DeepSeek Harness 插件
 
-面向 `0.2.3-alpha.2` 的五个独立 profile bundle，含可选的 `paidax` 日常编码模式。没有 Pi 运行时、共享总开关、Prompt Manager 或自定义子代理。每个包可单独安装和移除。
+面向 `0.2.3-alpha.2` 的六个独立 profile bundle，含可选的 `paidax` 日常编码模式。没有 Pi 运行时、共享总开关、Prompt Manager 或自定义子代理。每个包可单独安装和移除。
 
 ## 打包、安装
 
@@ -8,21 +8,26 @@
 npm run pack:plugins
 ```
 
-产生 `artifacts/paidax-dsh-<插件名>-<版本>.tgz`。升级时只选择每个插件的目标版本，不重复安装旧包。首次启动 Desktop 以创建 profile。可以在插件页按本地包路径安装并启用；也可以在 Desktop **完全退出后**用该安装提供的 `dsh` 命令逐包添加（不是另装的 npm 版 `dsh`）：
+产生 `artifacts/paidax-dsh-<插件名>-<版本>.tgz`。默认在仓库根目录用 **Desktop 自带的 `dsh` CLI** 将所需的本地安装包添加到 `desktop` profile，不使用另装的 npm 版 `dsh`。首次安装前至少启动过一次 Desktop，以创建 profile；若版本与本文开头不符，请先确认兼容性。
+
+例如只安装主题插件：
 
 ```sh
-for pkg in "$PWD"/artifacts/paidax-dsh-{chatgpt-0.2.0,discuss-0.1.0,todo-0.1.0,reader-0.1.0,agent-0.1.0}.tgz; do
-  dsh plugin --profile desktop add "$pkg" || break
-done
+dsh plugin --profile desktop add --ignore-scripts "$PWD/artifacts/paidax-dsh-appearance-0.1.0.tgz"
 ```
 
-如果当前 Linux 安装没有提供 `dsh` 命令，请用插件页。pnpm 如提示第三方依赖的构建脚本，需要你自行审核，插件不代为授权。不要将这些命令指向尚未初始化的桌面 profile。若当前 AppImage 不是上述 Harness 版本，请先确认版本兼容。
+如果 Desktop 自带的 `dsh` 不在 `PATH`，用当前安装的 CLI 完整路径替换命令开头的 `dsh`。Linux AppImage 可使用当前挂载目录下的 `resources/runtime/cli/bin/dsh`；挂载目录不是固定路径。
+
+安装时不必关闭 Desktop。命令成功后可继续使用 DSH，有空再重启；若当前窗口尚未显示新功能，重启后再检查。主题插件的入口是 **设置 → 通用设置 → 外观**。其他插件用同一条命令，将末尾路径换成各自的安装包即可；升级只选目标版本，不重复安装旧包。
+
+如果没有可用的 Desktop CLI，再用 **插件 → 添加插件** 选择本地安装包。默认命令跳过依赖安装脚本；如确有插件需要运行第三方构建脚本，先自行审核。
 
 | 包 | 使用 |
 | --- | --- |
 | `@paidax/dsh-agent` | 新会话选择 **Paidax**。不修改默认模式，不接管模型或账号设置，不自动安装其他插件。见下方模式说明。 |
 | `@paidax/dsh-discuss` | 输入 `/discuss <任务>`，可带附件。它把任务和一次性讨论要求作为一条普通用户消息入队；要求先查代码、用 `ask_user_question` 逐题等待。后续消息不再自动添加指令。原生 `/plan` 保持不变。 |
 | `@paidax/dsh-todo` | 不替换 `todo_write`。`todo_read` 按本 Agent 会话读取最近一次原生日志中的整份清单；新回合原生面板收起时，由插件面板补位，不重复显示。写空列表会清空，多个进行中项不变。无提醒、无额外消息。 |
+| `@paidax/dsh-appearance` | **设置 → 通用设置 → 外观**下方分别设置「浅色主题」和「深色主题」。安装后两项都保留 DSH 默认；可分别选择 Claude Paper、Tokyo Night。手动切换和「跟随系统」都应用对应配色。界面和代码高亮一起换色，不替换终端 ANSI 色板。停用插件会恢复原生配色，不改变原生外观选择。 |
 | `@paidax/dsh-reader` | 安装后到网页访问设置，将**抓取**提供方切换为 **HTTP → Jina Reader (404/504)**，搜索选择不动。先由 Harness 的 HTTP 抓取器读取 URL，只有 HTTP 404/504 才尝试匿名 Reader。结果注明回退来源；不转交认证头、片段、带查询参数的地址、内网/本地地址或非默认端口。取消、鉴权错误和策略拒绝不转发；Reader 本身失败不触发更多回退。卸载前把抓取提供方切回 HTTP。 |
 | `@paidax/dsh-chatgpt` | **设置 → 模型 → ChatGPT 订阅**，重新登录一次，选 `paidax-chatgpt` 来源的模型。原生 `openai` 仍用于 API key。模型行可直接切换 Fast；展开后可修改上下文预算与可选推理档位。预算在 Enter 或离开输入框时保存。「恢复默认」只清除该模型的能力覆盖，不改 Fast。Fast 开启时才发送 `service_tier: priority`；不保证账号获准优先处理。 |
 
