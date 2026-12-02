@@ -1,0 +1,61 @@
+- insert:
+    - id: preset-paidax
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: paidax
+        name: Paidax
+        description: 日常编程 · 原文读取与单文件批量编辑
+        order: 5
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: >-
+                你是 paidax 的编程助手。先用代码、文件或可运行的检查确认事实；只有需要用户决定的取舍才提问。
+                优先采用直接、可观察、可验证的方法。修改聚焦当前任务，保留无关改动，不为假想需求增加实现或测试。
+                回答给出结论、依据和实际验证结果。没有验证的，不写成已经验证。
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config: { maxBytes: 65536 }
+          - id: bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+            config: { enableRunInBackground: true, promoteOnTimeout: false }
+          - id: pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+            disabled: !!js process.platform !== 'win32'
+            config: { enableRunInBackground: true, promoteOnTimeout: false }
+          - id: jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+          - id: fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config: { read: false, edit: false, write: true, readImage: true, applyPatch: false }
+          - id: paidax-files
+            name: '@paidax/dsh-agent'
+          - id: fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config: { sampleOverCapGlobResults: false }
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+            config:
+              customSkillDirs:
+                - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
+          - id: skill
+            name: '@deepseek-ai/dsh-tool-skill'
+          - id: compact
+            name: cordis:group
+            group: true
+            isolate: { compaction: true }
+            config:
+              - id: basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command
+                name: '@deepseek-ai/dsh-command-compact'
+          - id: ask
+            name: '@deepseek-ai/dsh-tool-ask-user'
+          - id: todo
+            name: '@deepseek-ai/dsh-tool-todo'
+            config: { allowParallelInProgress: true }
+          - id: web
+            name: '@deepseek-ai/dsh-tool-web'
+            config: { fetch: true, searchTimeoutMs: 60000 }
