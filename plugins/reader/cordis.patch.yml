@@ -1,0 +1,3 @@
+- insert:
+    - id: paidax-reader
+      name: '@paidax/dsh-reader'

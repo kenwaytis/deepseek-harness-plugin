@@ -1,0 +1,35 @@
+{
+  "name": "@paidax/dsh-todo",
+  "version": "0.1.0",
+  "description": "Keep the native checklist across turns and read it",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./client": "./client.js"
+  },
+  "files": [
+    "*.js",
+    "cordis.patch.yml"
+  ],
+  "engines": {
+    "node": ">=24.22.3",
+    "dsh": "0.2.3-alpha.2"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-tools": "0.2.3-alpha.2"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web"
+    }
+  },
+  "dependencies": {
+    "zod": "4.4.3"
+  }
+}

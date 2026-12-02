@@ -1,0 +1,224 @@
+// Run from a disposable built Harness checkout, as apps/web/tests/paidax-bundles.e2e.ts.
+import { join } from 'node:path'
+import { expect, it, vi } from 'vitest'
+import { chromium } from 'playwright'
+import { launchWebScaffold } from './scaffold.ts'
+import { openSettings, newEnglishPage } from './support.ts'
+
+it('loads four external bundles, connects an isolated subscription and keeps Fast across a plugin restart', async () => {
+  const root = process.env.PAIDAX_PLUGIN_ROOT!
+  const packages = ['chatgpt', 'discuss', 'todo', 'reader'].map((n) => ({
+    dir: join(root, n),
+    enabled: true,
+  }))
+  const scaffold = await launchWebScaffold({ profile: { packages } })
+  const original = globalThis.fetch
+  const requests: Record<string, unknown>[] = []
+  const tasks = ['代码', '测试'].map((content) => ({
+    content,
+    status: 'in_progress',
+  }))
+  const replay = vi
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(async (input, init) => {
+      const url = input instanceof Request ? input.url : String(input)
+      if (url === 'https://auth.openai.com/api/accounts/oauth/token') {
+        expect(String(init?.body)).toContain('code_verifier=')
+        return Response.json({
+          access_token: 'subscription-test',
+          id_token: 'test',
+          refresh_token: 'refresh-test',
+          expires_in: 3600,
+          scope: 'chatgpt.tokens.use.direct',
+        })
+      }
+      if (url === 'https://api.openai.com/v1/models') {
+        expect(new Headers(init?.headers).get('authorization')).toBe(
+          'Bearer subscription-test',
+        )
+        return Response.json({
+          models: [
+            {
+              slug: 'gpt-4.1',
+              display_name: 'Account GPT',
+              visibility: 'list',
+            },
+          ],
+        })
+      }
+      if (url === 'https://api.openai.com/v1/responses') {
+        const req = new Request(input, init)
+        requests.push(await req.json())
+        const n = requests.length
+        const fn = n === 1 ? 'todo_write' : n === 3 ? 'todo_read' : null
+        const item = fn
+          ? {
+              type: 'function_call',
+              id: `fc_${n}`,
+              call_id: `call_${n}`,
+              name: fn,
+              arguments:
+                fn === 'todo_write' ? JSON.stringify({ todos: tasks }) : '{}',
+            }
+          : {
+              type: 'message',
+              id: `m_${n}`,
+              role: 'assistant',
+              content: [
+                { type: 'output_text', text: '已检查。', annotations: [] },
+              ],
+            }
+        const response = {
+          id: `r_${n}`,
+          status: 'completed',
+          output: [item],
+          usage: { input_tokens: 10, output_tokens: 5, total_tokens: 15 },
+        }
+        const events = [
+          { type: 'response.created', response: { id: response.id } },
+          { type: 'response.output_item.added', output_index: 0, item },
+          { type: 'response.output_item.done', output_index: 0, item },
+          { type: 'response.completed', response },
+        ]
+        return new Response(
+          events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join(''),
+          { headers: { 'content-type': 'text/event-stream' } },
+        )
+      }
+      return original(input, init)
+    })
+  try {
+    expect(scaffold.ctx.web.listProviders().fetch.map((x) => x.id)).toContain(
+      'paidax-http-reader',
+    )
+    expect(scaffold.ctx.tools.get('todo_read')?.name).toBe('todo_read')
+    const account = async (action: string, args: object = {}) => {
+      const res = await scaffold.hostFetch('/api/paidax-chatgpt/account', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ action, ...args }),
+      })
+      expect(res.status).toBe(200)
+      return res.json()
+    }
+    expect(await account('state')).toMatchObject({
+      connected: false,
+      busy: false,
+      models: [],
+    })
+    const browser = await chromium.launch()
+    try {
+      const page = await newEnglishPage(browser)
+      await page.goto(scaffold.authenticatedUrl)
+      await openSettings(page, 'en')
+      await page
+        .getByRole('dialog', { name: 'Settings', exact: true })
+        .getByRole('button', { name: 'Models', exact: true })
+        .click()
+      const login = page.getByRole('button', {
+          name: '使用 ChatGPT 登录',
+          exact: true,
+        }),
+        link = page.getByRole('link', { name: '打开 ChatGPT 登录页' })
+      await login.click()
+      await link.waitFor()
+      await page.getByRole('button', { name: '取消', exact: true }).click()
+      await login.waitFor()
+      await login.click()
+      await link.waitFor()
+      const url = new URL((await link.getAttribute('href'))!)
+      expect(url.origin).toBe('https://auth.openai.com')
+      const callback = new URL(url.searchParams.get('redirect_uri')!)
+      callback.search = new URLSearchParams({
+        code: 'fixture',
+        client_id: 'fixture-client',
+        state: url.searchParams.get('state')!,
+      }).toString()
+      expect((await original(callback)).status).toBe(200)
+      const fast = page.getByRole('checkbox', { name: 'Account GPT · Fast' })
+      await fast.click()
+      await expect.poll(() => fast.isChecked()).toBe(true)
+      await expect
+        .poll(async () => (await account('state')).models)
+        .toMatchObject([{ id: 'gpt-4.1', fast: true }])
+      expect(await scaffold.ctx.llm.listModels('paidax-chatgpt')).toMatchObject(
+        [{ id: 'gpt-4.1' }],
+      )
+      await scaffold.ctx.pluginManager.setBundleEnabled(
+        '@paidax/dsh-chatgpt',
+        false,
+      )
+      await expect
+        .poll(
+          async () =>
+            (
+              await scaffold.hostFetch('/api/paidax-chatgpt/account', {
+                method: 'POST',
+              })
+            ).status,
+        )
+        .not.toBe(200)
+      await scaffold.ctx.pluginManager.setBundleEnabled(
+        '@paidax/dsh-chatgpt',
+        true,
+      )
+      await expect
+        .poll(async () => await account('state'))
+        .toMatchObject({
+          connected: true,
+          models: [{ id: 'gpt-4.1', fast: true }],
+        })
+      const ctx = scaffold.ctx
+      const handle = await ctx.agents.create({
+        sessionId: 'paidax-e2e',
+        meta: { cwd: scaffold.workspaceCwd },
+        agentOptions: { provider: 'paidax-chatgpt', model: 'gpt-4.1' },
+        setup: (c) =>
+          ctx.agentPresets.mount(c, 'standard').then(() => undefined),
+      })
+      try {
+        for (const task of ['设计实现', '继续检查']) {
+          const settled = scaffold.whenTurnSettled(15000)
+          expect(
+            (
+              await ctx.commands.execute(
+                handle.agent,
+                `/discuss ${task}`,
+                [],
+                new AbortController().signal,
+              )
+            )?.result.kind,
+          ).toBe('success')
+          await settled
+        }
+        expect(requests).toHaveLength(4)
+        expect(
+          requests.every(
+            (r) => r.service_tier === 'priority' && r.store === false,
+          ),
+        ).toBe(true)
+        const projection = ctx.sessionProjections.snapshot(
+          handle.agent.session,
+        ).values
+        expect(projection.todos).toBeNull()
+        expect(projection.paidaxTodos).toEqual(tasks)
+        expect(JSON.stringify(requests[3].input)).toContain('代码')
+        expect(
+          handle.agent.session
+            .snapshotEvents()
+            .filter((x) => x.type === 'tool/result')
+            .map((x) => x.data.isError),
+        ).not.toContain(true)
+      } finally {
+        await handle.dispose()
+      }
+      await account('disconnect')
+      expect(await scaffold.ctx.llm.listModels('paidax-chatgpt')).toEqual([])
+    } finally {
+      await browser.close()
+    }
+  } finally {
+    replay.mockRestore()
+    await scaffold.close()
+  }
+}, 90000)
