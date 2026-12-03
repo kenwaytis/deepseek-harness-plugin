@@ -2,6 +2,12 @@
 
 面向 `0.2.3-alpha.3` 的六个独立 profile bundle，含可选的 `paidax` 日常编码模式。没有 Pi 运行时、共享总开关、Prompt Manager 或自定义子代理。每个包可单独安装和移除。
 
+## 从发现页安装
+
+启用 DSH 的「自定义插件索引」，在 **插件 → 发现** 添加仓库 `https://github.com/kenwaytis/deepseek-harness-plugin.git`。DSH 读取默认分支根目录的 `index.json`；其中的插件按版本固定到 Git 提交，可分别安装。发布时应先提交可安装的插件文件，再更新索引中的版本、提交、发布时间和 `engines.dsh`。
+
+六个插件都可按需选装。Paidax 编码模式已包含预构建入口和第三方许可证；从发现页安装时不需要 Harness 源码。
+
 ## 打包、安装
 
 ```sh
@@ -55,7 +61,7 @@ npm test
 npm run pack:plugins
 ```
 
-模式包构建时，`scripts/build-agent.js` 从版本匹配的 Harness 工作树（默认 `../deepseek-harness`，可设 `DSH_SOURCE`）编译复用的读窗口、权限和 diff 辅助代码；tgz 内含生成的 JS 和许可文件，安装端不依赖源码目录。可单独在 `plugins/paidax-agent/` 运行 `npm pack`。
+模式包构建时，`scripts/build-agent.js` 从版本匹配的 Harness 工作树（默认 `../deepseek-harness`，可设 `DSH_SOURCE`）编译复用的读窗口、权限和 diff 辅助代码；tgz 内含生成的 JS 和许可文件，安装端不依赖源码目录。修改模式源码后先在根目录运行 `node scripts/build-agent.js`，将生成的 `plugins/paidax-agent/lib/` 随源码一起提交。单独在 `plugins/paidax-agent/` 运行 `npm pack` 只打包已有构建产物，不重新编译。
 
 `tests/agent-desktop.mjs` 对已安装 tgz 的**临时 Desktop profile**运行离线集成测试。令 `DSH_HOME` 位于系统临时目录，设置独立 `DSH_AGENTS_HOME`，用 Desktop 附带的 CLI 给该 profile 安装 Agent 和 Todo tgz；若安装全部六个插件，运行测试时加 `--all-plugins` 核验其他插件的注册。用 Desktop 附带的 Node 执行 `node --expose-internals tests/agent-desktop.mjs <打包运行时的 dsh 目录>`；设置 `DSH_PRIMARY_RUNTIME` 可覆盖有工作区依赖工具的环境，重启进程并加 `--resume` 可验证会话恢复。不要指向日常 profile。
 

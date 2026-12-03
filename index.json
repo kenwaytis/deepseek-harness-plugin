@@ -1,0 +1,171 @@
+{
+  "format": 1,
+  "title": {
+    "en": "Paidax DSH Plugins",
+    "zh": "paidax 的 DSH 插件"
+  },
+  "plugins": [
+    {
+      "name": "@paidax/dsh-agent",
+      "title": {
+        "en": "Paidax coding mode",
+        "zh": "Paidax 编码模式"
+      },
+      "description": {
+        "en": "Choose the Paidax coding preset for a new session without changing the default mode.",
+        "zh": "新会话可选择 Paidax 编码模式，使用独立的读取和编辑工具，不改变默认模式。"
+      },
+      "author": "paidax",
+      "versions": [
+        {
+          "version": "0.1.2",
+          "publishTimestamp": 1796276592,
+          "engines": {
+            "dsh": "0.2.3-alpha.3"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "692290ae938adc6ec9242607418ce06b6e1c03ff",
+            "path": "plugins/paidax-agent"
+          }
+        }
+      ]
+    },
+    {
+      "name": "@paidax/dsh-appearance",
+      "title": {
+        "en": "Appearance",
+        "zh": "外观主题"
+      },
+      "description": {
+        "en": "Choose separate light and dark palettes for DSH",
+        "zh": "分别选择浅色和深色主题，同步调整界面与代码高亮。"
+      },
+      "author": "paidax",
+      "versions": [
+        {
+          "version": "0.1.1",
+          "publishTimestamp": 1796276463,
+          "engines": {
+            "dsh": "0.2.3-alpha.3"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "ec29346770754627ce69e3b26df85131cb54ac4c",
+            "path": "plugins/appearance"
+          }
+        }
+      ]
+    },
+    {
+      "name": "@paidax/dsh-discuss",
+      "title": {
+        "en": "Discuss",
+        "zh": "任务讨论"
+      },
+      "description": {
+        "en": "Discuss a task before implementation",
+        "zh": "用 /discuss 先讨论需求，再动手实现。"
+      },
+      "author": "paidax",
+      "versions": [
+        {
+          "version": "0.1.1",
+          "publishTimestamp": 1796276463,
+          "engines": {
+            "dsh": "0.2.3-alpha.3"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "ec29346770754627ce69e3b26df85131cb54ac4c",
+            "path": "plugins/discuss"
+          }
+        }
+      ]
+    },
+    {
+      "name": "@paidax/dsh-todo",
+      "title": {
+        "en": "Retained checklist",
+        "zh": "跨轮任务清单"
+      },
+      "description": {
+        "en": "Keep the native checklist across turns and read it",
+        "zh": "在原生面板隐藏后继续查看清单，用 todo_read 读取当前会话的任务。"
+      },
+      "author": "paidax",
+      "versions": [
+        {
+          "version": "0.1.2",
+          "publishTimestamp": 1796276463,
+          "engines": {
+            "dsh": "0.2.3-alpha.3"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "ec29346770754627ce69e3b26df85131cb54ac4c",
+            "path": "plugins/todo"
+          }
+        }
+      ]
+    },
+    {
+      "name": "@paidax/dsh-reader",
+      "title": {
+        "en": "Reader fallback",
+        "zh": "网页抓取回退"
+      },
+      "description": {
+        "en": "HTTP fetch with a bounded Jina Reader fallback",
+        "zh": "HTTP 抓取返回 404 或 504 时，尝试通过 Jina Reader 读取公开网页。"
+      },
+      "author": "paidax",
+      "versions": [
+        {
+          "version": "0.1.1",
+          "publishTimestamp": 1796276463,
+          "engines": {
+            "dsh": "0.2.3-alpha.3"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "ec29346770754627ce69e3b26df85131cb54ac4c",
+            "path": "plugins/reader"
+          }
+        }
+      ]
+    },
+    {
+      "name": "@paidax/dsh-chatgpt",
+      "title": {
+        "en": "ChatGPT subscription",
+        "zh": "ChatGPT 订阅"
+      },
+      "description": {
+        "en": "Independent ChatGPT subscription provider and per-model Fast mode",
+        "zh": "使用独立的 ChatGPT 订阅来源，并按模型设置 Fast 模式、上下文预算和推理档位。"
+      },
+      "author": "paidax",
+      "versions": [
+        {
+          "version": "0.2.1",
+          "publishTimestamp": 1796276463,
+          "engines": {
+            "dsh": "0.2.3-alpha.3"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "ec29346770754627ce69e3b26df85131cb54ac4c",
+            "path": "plugins/chatgpt"
+          }
+        }
+      ]
+    }
+  ]
+}
