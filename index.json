@@ -299,6 +299,35 @@
           }
         }
       ]
+    },
+    {
+      "name": "@paidax/dsh-message-actions",
+      "title": {
+        "en": "Message actions",
+        "zh": "消息操作",
+        "ja": "メッセージ操作"
+      },
+      "description": {
+        "en": "Edit, branch, or remove the last exchange beneath chat messages. Changes start a new branch and leave the original session intact.",
+        "zh": "在消息下方编辑、分支或删除最后一轮；所有更改都在新分支中进行，原会话保持不变。",
+        "ja": "メッセージの下で編集・分岐・最終ターンの削除ができます。変更は新しいセッションにのみ適用されます。"
+      },
+      "author": "paidax",
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1796283807,
+          "engines": {
+            "dsh": "0.2.3-alpha.3"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "b97c4c30f075eff4e8a939ce994a1252bc545942",
+            "path": "plugins/message-actions"
+          }
+        }
+      ]
     }
   ]
 }
