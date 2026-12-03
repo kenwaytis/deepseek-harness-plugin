@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Roles",
-    "description": "Configure prompts, models and tools for native subagents."
+    "description": "Delegate only to configured roles across agent presets. Choose each role’s prompt, model and tools."
   }
 }

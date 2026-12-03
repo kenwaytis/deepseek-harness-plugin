@@ -1,6 +1,6 @@
 {
   "name": "@paidax/dsh-subagents",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "main": "./index.js",
   "description": "Configure and delegate to native DSH subagents",
@@ -25,6 +25,7 @@
     "node": ">=24.22.3"
   },
   "peerDependencies": {
+    "@deepseek-ai/dsh-scope": "0.2.3-alpha.3",
     "@deepseek-ai/dsh-tools": "0.2.3-alpha.3",
     "@deepseek-ai/dsh-storage-domain": "0.2.3-alpha.3"
   },

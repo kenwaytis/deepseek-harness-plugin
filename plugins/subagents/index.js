@@ -1,3 +1,4 @@
+import { restrictDelegation } from './delegation-policy.js'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { defineDomain, domainTable } from '@deepseek-ai/dsh-storage-domain'
 import {
@@ -11,6 +12,8 @@ import {
 export const name = 'paidax-subagents'
 export const inject = [
   'tools',
+  'agents',
+  'systemPrompt',
   'agentPresets',
   'subagents',
   'llm',
@@ -73,6 +76,7 @@ export async function apply(ctx) {
     }
     return (state = seeded)
   }
+  restrictDelegation(ctx)
   ctx.tools.register(
     defineTool({
       name: 'list_subagent_presets',

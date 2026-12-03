@@ -62,18 +62,19 @@ try {
   let state = await api('state')
   assert(state.roles.some((r) => r.id === 'scout'))
   const cwd = await mkdtemp(join(home, 'work-')),
-    a = (
+    createAgent = async (preset) => (
       await ctx.agents.create({
         sessionId: `probe-${randomUUID()}`,
-        meta: { cwd, agentPreset: 'standard' },
+        meta: { cwd, agentPreset: preset },
         agentOptions: { provider: 'test-offline', model: 'probe' },
-        setup: (c) => ctx.agentPresets.mount(c, 'standard').then(() => {}),
+        setup: (c) => ctx.agentPresets.mount(c, preset).then(() => {}),
       })
-    ).agent
-  const call = async (name, args) =>
+    ).agent,
+    a = await createAgent('standard')
+  const call = async (name, args, agent = a) =>
     (
       await ctx.tools.execute({
-        agent: a,
+        agent,
         signal: AbortSignal.timeout(20000),
         calls: [
           {
@@ -89,7 +90,37 @@ try {
     (await call('list_subagent_presets', {})).content[0].text,
     /scout/,
   )
-  assert(ctx.tools.get('subagent', a), 'existing native delegation must remain')
+  const blocked = ['subagent', 'subagent_fork', 'workflow', 'list_subagent_models']
+  for (const name of blocked) {
+    assert.equal(ctx.tools.get(name, a), undefined, name)
+    const rejected = await call(name, {})
+    assert.equal(rejected.isError, true, name)
+    assert.match(JSON.stringify(rejected), /UNKNOWN_TOOL|unknown tool/i)
+  }
+  assert(ctx.tools.get('send_message', a))
+  const plain = []
+  for (const preset of ['cordis', 'minimal', ...(process.argv.includes('--paidax') ? ['paidax'] : [])]) {
+    const agent = await createAgent(preset)
+    assert(ctx.tools.get('delegate_subagent', agent), preset)
+    for (const name of blocked) assert.equal(ctx.tools.get(name, agent), undefined, preset)
+    if (preset !== 'cordis') plain.push(agent)
+  }
+  const alias = 'custom_worker'
+  const unregister = await ctx.agentPresets.register({
+    id: 'probe-alias', plugins: [{ id: 'worker', name: '@deepseek-ai/dsh-tool-subagent', config: { provider: 'spawn', toolName: alias } }],
+  })
+  const custom = await createAgent('probe-alias')
+  assert.equal(ctx.tools.get(alias, custom), undefined)
+  const ptc = await createAgent('ptc')
+  async function checkBindings(expected) {
+    const result = await call('run_code', {
+      code: `inspect([${['subagent', 'subagent_fork', 'delegate_subagent'].map(n => `typeof tools.${n}`).join(',')}].join('/'))`,
+      description: 'Check role delegation bindings',
+    }, ptc)
+    assert.equal(result.isError, false, JSON.stringify(result))
+    assert.match(result.content[0].text, expected)
+  }
+  await checkBindings(/undefined\/undefined\/function/)
   const override = await call('delegate_subagent', {
     subagent: 'scout',
     task: 'probe',
@@ -215,8 +246,29 @@ try {
   role.prompt = 'UPDATED_SYSTEM_ONLY_MARKER'
   await api('update', { revision: state.revision, role })
   await delegate(role, ['read'])
+  const runtime = [...ctx.registry.values()].find(r => r.name === 'paidax-subagents')
+  const [fiber] = runtime.fibers
+  await fiber.dispose()
+  for (const name of blocked) assert(ctx.tools.get(name, a), name)
+  assert.equal(ctx.tools.get('delegate_subagent', a), undefined)
+  await checkBindings(/function\/function\/undefined/)
+  for (const agent of plain) {
+    assert.equal(ctx.tools.get('delegate_subagent', agent), undefined)
+    assert.equal(ctx.tools.get('subagent', agent), undefined)
+  }
+  assert(ctx.tools.get(alias, custom))
+  // Re-enable with the same live Agents: neither a new session nor a preset
+  // rewrite should be necessary to reapply the restriction.
+  const rolesPlugin = createRequire(join(home, 'profiles/desktop/package.json'))('@paidax/dsh-subagents')
+  const reload = ctx.plugin(rolesPlugin)
+  await reload
+  assert(ctx.tools.get('delegate_subagent', a))
+  assert.equal(ctx.tools.get(alias, custom), undefined)
+  await checkBindings(/undefined\/undefined\/function/)
+  await reload.dispose()
+  await unregister()
   console.log(
-    'PASS: owner API, roster, saved routes and revisions, native spawn, prompt and exact child tool sets; no live model requests',
+    'PASS: reversible takeover on Standard and PTC, control tools preserved, owner API, roster, saved routes and revisions, native spawn, prompt and exact child tool sets; no live model requests',
   )
 } finally {
   await ctx.fiber.dispose()

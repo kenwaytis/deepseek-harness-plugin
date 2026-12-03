@@ -41,7 +41,7 @@ dsh plugin --profile desktop add --ignore-scripts "$PWD/artifacts/paidax-dsh-app
 
 ### 原生 subagents（`@paidax/dsh-subagents`）
 
-从左侧固定入口打开配置页，点工牌或名单编辑，也可以新建。配置保存在当前 DSH profile，跨工作区共享。主模型用 `list_subagent_presets` 查看职责，用 `delegate_subagent(subagent, task)` 派工。任务作为用户消息发给原生 `spawn`；系统提示词、工具清单和模型设置由已保存的配置提供，不从派工参数读取。不会替换原有的通用委派工具。
+从左侧固定入口打开配置页，点工牌或名单编辑，也可以新建。配置保存在当前 DSH profile，跨工作区共享。主模型用 `list_subagent_presets` 查看职责，用 `delegate_subagent(subagent, task)` 派工。任务作为用户消息发给原生 `spawn`；系统提示词、工具清单和模型设置由已保存的配置提供，不从派工参数读取。启用时，各主预设只能按职位派工：不再提供原生通用 spawn、fork 和工作流派发入口（含可选的 Ralph 循环），PTC 的 `run_code` 绑定同样受限。原有的子代理查看和通信工具不受影响。停用后恢复各预设原有工具，不会给 Paidax 增加通用子代理。
 
 首次使用时创建 `commit-log`（`bash`）和 `scout`（`glob`、`grep`、`read`）。有 ChatGPT 订阅时分别选 `gpt-6.2-sol` / `gpt-6-luna` 和 `high`，否则优先用已登录账号或已配置 API 的 `deepseek-flash` / `max`，两者都没有则跟随主模型。只初始化一次，不因账号变化改写配置。通用 `bash` 不是受限 Git 工具；禁止暂存、推送等是该预设的行为要求。
 
