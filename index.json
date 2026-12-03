@@ -266,12 +266,25 @@
         "ja": "役割"
       },
       "description": {
-        "en": "Configure prompts, models and tools for native subagents.",
-        "zh": "配置提示词、模型和工具，将任务委派给原生 subagents。",
-        "ja": "ネイティブ subagents の指示、モデル、ツールを設定します。"
+        "en": "Delegate only to configured roles across agent presets. Choose each role’s prompt, model and tools.",
+        "zh": "所有主预设只向已配置的职位派工。可分别设置每个职位的提示词、模型和工具。",
+        "ja": "すべてのプリセットで、設定した役割にのみタスクを委任します。役割ごとに指示、モデル、ツールを選べます。"
       },
       "author": "paidax",
       "versions": [
+        {
+          "version": "0.2.0",
+          "publishTimestamp": 1796281775,
+          "engines": {
+            "dsh": "0.2.3-alpha.3"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "528e9020619d2cd908dc85a6eeb2b1086f357ed7",
+            "path": "plugins/subagents"
+          }
+        },
         {
           "version": "0.1.0",
           "publishTimestamp": 1796280596,
