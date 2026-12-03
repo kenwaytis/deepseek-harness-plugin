@@ -135,7 +135,7 @@ export function subscription(ctx, fast, override = () => undefined) {
           maxRequestImageBytes: 20 * 1024 * 1024,
           maxRequestImages: 50,
           imageOffloadCountQuantum: 10,
-          requestImageBudgetCount: 20,
+          requestImageMaxBytes: 1024 * 1024,
           requestImagePixelBudget: 2048 ** 2,
         },
       ],

@@ -1,6 +1,6 @@
 {
   "name": "@paidax/dsh-chatgpt",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Independent ChatGPT subscription provider and per-model Fast mode",
   "type": "module",
   "main": "./index.js",
