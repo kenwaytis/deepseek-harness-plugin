@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Light and dark palettes",
-    "description": "In Settings → General, choose Claude Paper for light mode or Tokyo Night for dark mode beneath Appearance. DSH defaults stay in place until you choose a palette. Both manual and system switching use your saved choices for the interface and code highlighting. Terminal ANSI colors stay unchanged; disabling the plugin restores the built-in palettes."
+    "title": "Appearance",
+    "description": "Choose separate light and dark themes for the interface and code highlighting."
   }
 }

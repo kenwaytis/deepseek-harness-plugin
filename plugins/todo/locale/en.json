@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Retained checklist",
+    "description": "Keep the checklist visible after the native panel hides, and read the current session’s tasks with todo_read."
+  }
+}

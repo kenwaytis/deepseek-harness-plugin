@@ -2,18 +2,21 @@
   "format": 1,
   "title": {
     "en": "Paidax DSH Plugins",
-    "zh": "paidax 的 DSH 插件"
+    "zh": "paidax 的 DSH 插件",
+    "ja": "Paidax の DSH プラグイン"
   },
   "plugins": [
     {
       "name": "@paidax/dsh-agent",
       "title": {
         "en": "Paidax coding mode",
-        "zh": "Paidax 编码模式"
+        "zh": "Paidax 编码模式",
+        "ja": "Paidax コーディングモード"
       },
       "description": {
-        "en": "Choose the Paidax coding preset for a new session without changing the default mode.",
-        "zh": "新会话可选择 Paidax 编码模式，使用独立的读取和编辑工具，不改变默认模式。"
+        "en": "Choose Paidax coding mode for a new session to use its own read and edit tools without changing the default mode.",
+        "zh": "新会话可选择 Paidax 编码模式，使用独立的读取和编辑工具，不改变默认模式。",
+        "ja": "新しいセッションで、専用の読み取り・編集ツールを備えた Paidax モードを選べます。既定のモードは変わりません。"
       },
       "author": "paidax",
       "versions": [
@@ -36,11 +39,13 @@
       "name": "@paidax/dsh-appearance",
       "title": {
         "en": "Appearance",
-        "zh": "外观主题"
+        "zh": "外观主题",
+        "ja": "外観テーマ"
       },
       "description": {
-        "en": "Choose separate light and dark palettes for DSH",
-        "zh": "分别选择浅色和深色主题，同步调整界面与代码高亮。"
+        "en": "Choose separate light and dark themes for the interface and code highlighting.",
+        "zh": "分别选择浅色和深色主题，同步调整界面与代码高亮。",
+        "ja": "ライトモードとダークモードのテーマを個別に選べます。画面とコードの配色が一緒に切り替わります。"
       },
       "author": "paidax",
       "versions": [
@@ -63,11 +68,13 @@
       "name": "@paidax/dsh-discuss",
       "title": {
         "en": "Discuss",
-        "zh": "任务讨论"
+        "zh": "任务讨论",
+        "ja": "タスクの相談"
       },
       "description": {
-        "en": "Discuss a task before implementation",
-        "zh": "用 /discuss 先讨论需求，再动手实现。"
+        "en": "Use /discuss to agree on requirements before implementation.",
+        "zh": "用 /discuss 先讨论需求，再动手实现。",
+        "ja": "/discuss で要件を相談してから実装に進めます。"
       },
       "author": "paidax",
       "versions": [
@@ -90,11 +97,13 @@
       "name": "@paidax/dsh-todo",
       "title": {
         "en": "Retained checklist",
-        "zh": "跨轮任务清单"
+        "zh": "跨轮任务清单",
+        "ja": "ターンをまたぐタスクリスト"
       },
       "description": {
-        "en": "Keep the native checklist across turns and read it",
-        "zh": "在原生面板隐藏后继续查看清单，用 todo_read 读取当前会话的任务。"
+        "en": "Keep the checklist visible after the native panel hides, and read the current session’s tasks with todo_read.",
+        "zh": "在原生面板隐藏后继续查看清单，用 todo_read 读取当前会话的任务。",
+        "ja": "標準パネルが非表示になった後もリストを確認でき、todo_read で現在のセッションのタスクを読み取れます。"
       },
       "author": "paidax",
       "versions": [
@@ -117,11 +126,13 @@
       "name": "@paidax/dsh-reader",
       "title": {
         "en": "Reader fallback",
-        "zh": "网页抓取回退"
+        "zh": "网页抓取回退",
+        "ja": "ウェブ取得のフォールバック"
       },
       "description": {
-        "en": "HTTP fetch with a bounded Jina Reader fallback",
-        "zh": "HTTP 抓取返回 404 或 504 时，尝试通过 Jina Reader 读取公开网页。"
+        "en": "Try Jina Reader for public pages when an HTTP fetch returns 404 or 504.",
+        "zh": "HTTP 抓取返回 404 或 504 时，尝试通过 Jina Reader 读取公开网页。",
+        "ja": "HTTP で 404 または 504 が返った場合、Jina Reader で公開ページの取得を試みます。"
       },
       "author": "paidax",
       "versions": [
@@ -144,11 +155,13 @@
       "name": "@paidax/dsh-chatgpt",
       "title": {
         "en": "ChatGPT subscription",
-        "zh": "ChatGPT 订阅"
+        "zh": "ChatGPT 订阅",
+        "ja": "ChatGPT サブスクリプション"
       },
       "description": {
-        "en": "Independent ChatGPT subscription provider and per-model Fast mode",
-        "zh": "使用独立的 ChatGPT 订阅来源，并按模型设置 Fast 模式、上下文预算和推理档位。"
+        "en": "Use a separate ChatGPT subscription provider and configure Fast mode, context budget, and reasoning level per model.",
+        "zh": "使用独立的 ChatGPT 订阅来源，并按模型设置 Fast 模式、上下文预算和推理档位。",
+        "ja": "ChatGPT サブスクリプションを独立したプロバイダーとして使い、モデルごとに Fast モード、コンテキスト長、推論レベルを設定できます。"
       },
       "author": "paidax",
       "versions": [

@@ -1,6 +1,6 @@
 {
   "name": "@paidax/dsh-appearance",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Choose separate light and dark palettes for DSH",
   "type": "module",
   "exports": {

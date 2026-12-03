@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Reader fallback",
+    "description": "Try Jina Reader for public pages when an HTTP fetch returns 404 or 504."
+  }
+}

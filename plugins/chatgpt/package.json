@@ -1,6 +1,6 @@
 {
   "name": "@paidax/dsh-chatgpt",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Independent ChatGPT subscription provider and per-model Fast mode",
   "type": "module",
   "main": "./index.js",
@@ -8,12 +8,14 @@
     ".": "./index.js",
     "./package.json": "./package.json",
     "./cordis.patch.yml": "./cordis.patch.yml",
-    "./client": "./client.js"
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json"
   },
   "files": [
     "*.js",
     "openai-catalog.json",
-    "cordis.patch.yml"
+    "cordis.patch.yml",
+    "locale/*.json"
   ],
   "engines": {
     "node": ">=24.22.3",

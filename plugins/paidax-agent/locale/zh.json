@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Paidax 编码模式",
+    "description": "新会话可选择 Paidax 编码模式，使用独立的读取和编辑工具，不改变默认模式。"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "ChatGPT subscription",
+    "description": "Use a separate ChatGPT subscription provider and configure Fast mode, context budget, and reasoning level per model."
+  }
+}

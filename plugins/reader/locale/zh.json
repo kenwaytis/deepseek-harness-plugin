@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "网页抓取回退",
+    "description": "HTTP 抓取返回 404 或 504 时，尝试通过 Jina Reader 读取公开网页。"
+  }
+}
