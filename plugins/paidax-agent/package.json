@@ -1,6 +1,6 @@
 {
   "name": "@paidax/dsh-agent",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Paidax coding preset for DeepSeek Harness Desktop",
   "type": "module",
   "main": "./lib/index.js",
@@ -13,9 +13,6 @@
     "lib",
     "cordis.patch.yml"
   ],
-  "scripts": {
-    "prepack": "node ../../scripts/build-agent.js"
-  },
   "engines": {
     "node": ">=24.22.3",
     "dsh": "0.2.3-alpha.3"
