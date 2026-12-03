@@ -1,0 +1,3 @@
+- insert:
+    - id: paidax-message-actions
+      name: '@paidax/dsh-message-actions'

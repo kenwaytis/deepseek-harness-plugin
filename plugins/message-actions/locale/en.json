@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Message actions",
+    "description": "Edit, branch, or remove the last exchange beneath chat messages. Changes start a new branch and leave the original session intact."
+  }
+}
