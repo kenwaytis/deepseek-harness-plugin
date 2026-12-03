@@ -257,6 +257,35 @@
           }
         }
       ]
+    },
+    {
+      "name": "@paidax/dsh-subagents",
+      "title": {
+        "en": "Roles",
+        "zh": "职位",
+        "ja": "役割"
+      },
+      "description": {
+        "en": "Configure prompts, models and tools for native subagents.",
+        "zh": "配置提示词、模型和工具，将任务委派给原生 subagents。",
+        "ja": "ネイティブ subagents の指示、モデル、ツールを設定します。"
+      },
+      "author": "paidax",
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1796280596,
+          "engines": {
+            "dsh": "0.2.3-alpha.3"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "e213cc6913b0fd232005b366ffabf29025774581",
+            "path": "plugins/subagents"
+          }
+        }
+      ]
     }
   ]
 }
