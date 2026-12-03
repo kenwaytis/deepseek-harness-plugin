@@ -1,0 +1,42 @@
+{
+  "name": "@paidax/dsh-subagents",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./index.js",
+  "description": "Configure and delegate to native DSH subagents",
+  "exports": {
+    ".": "./index.js",
+    "./registry": "./registry.js",
+    "./client": "./client.js",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "*.js",
+    "icon.svg",
+    "cordis.patch.yml",
+    "locale",
+    "prompts"
+  ],
+  "engines": {
+    "dsh": "0.2.3-alpha.3",
+    "node": ">=24.22.3"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-tools": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-storage-domain": "0.2.3-alpha.3"
+  },
+  "dependencies": {
+    "zod": "4.4.3"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web"
+    }
+  }
+}

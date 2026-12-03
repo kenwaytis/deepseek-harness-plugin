@@ -1,6 +1,6 @@
 # paidax 的 DeepSeek Harness 插件
 
-面向 `0.2.3-alpha.3` 的六个独立 profile bundle，含可选的 `paidax` 日常编码模式。没有 Pi 运行时、共享总开关、Prompt Manager 或自定义子代理。每个包可单独安装和移除。
+面向 `0.2.3-alpha.3` 的独立 profile bundle，含可选的 `paidax` 日常编码模式和原生 subagents 插件。没有共享总开关。每个包可单独安装和移除。
 
 ## 从发现页安装
 
@@ -8,7 +8,7 @@
 
 「发现」和「已安装插件」中的插件名称和简介都跟随 DSH 的应用语言，支持中文、英文和日语，无需单独设置。旧安装包需要更新后才有完整的三语文案。
 
-六个插件都可按需选装。Paidax 编码模式已包含预构建入口和第三方许可证；从发现页安装时不需要 Harness 源码。
+插件均可按需选装。新的 subagents 包可通过本地目录或 tgz 安装；发布可固定的 Git 提交后再加入发现索引。Paidax 编码模式已包含预构建入口和第三方许可证；从发现页安装时不需要 Harness 源码。
 
 ## 打包、安装
 
@@ -38,6 +38,12 @@ dsh plugin --profile desktop add --ignore-scripts "$PWD/artifacts/paidax-dsh-app
 | `@paidax/dsh-appearance` | **设置 → 通用设置 → 外观**下方分别设置「浅色主题」和「深色主题」。安装后两项都保留 DSH 默认；可分别选择 Claude Paper、Tokyo Night。手动切换和「跟随系统」都应用对应配色。界面和代码高亮一起换色，不替换终端 ANSI 色板。停用插件会恢复原生配色，不改变原生外观选择。 |
 | `@paidax/dsh-reader` | 安装后到网页访问设置，将**抓取**提供方切换为 **HTTP → Jina Reader (404/504)**，搜索选择不动。先由 Harness 的 HTTP 抓取器读取 URL，只有 HTTP 404/504 才尝试匿名 Reader。结果注明回退来源；不转交认证头、片段、带查询参数的地址、内网/本地地址或非默认端口。取消、鉴权错误和策略拒绝不转发；Reader 本身失败不触发更多回退。卸载前把抓取提供方切回 HTTP。 |
 | `@paidax/dsh-chatgpt` | **设置 → 模型 → ChatGPT 订阅**，重新登录一次，选 `paidax-chatgpt` 来源的模型。原生 `openai` 仍用于 API key。模型行可直接切换 Fast；展开后可修改上下文预算与可选推理档位。预算在 Enter 或离开输入框时保存。「恢复默认」只清除该模型的能力覆盖，不改 Fast。Fast 开启时才发送 `service_tier: priority`；不保证账号获准优先处理。 |
+
+### 原生 subagents（`@paidax/dsh-subagents`）
+
+从左侧固定入口打开配置页，点工牌或名单编辑，也可以新建。配置保存在当前 DSH profile，跨工作区共享。主模型用 `list_subagent_presets` 查看职责，用 `delegate_subagent(subagent, task)` 派工。任务作为用户消息发给原生 `spawn`；系统提示词、工具清单和模型设置由已保存的配置提供，不从派工参数读取。不会替换原有的通用委派工具。
+
+首次使用时创建 `commit-log`（`bash`）和 `scout`（`glob`、`grep`、`read`）。有 ChatGPT 订阅时分别选 `gpt-6.2-sol` / `gpt-6-luna` 和 `high`，否则优先用已登录账号或已配置 API 的 `deepseek-flash` / `max`，两者都没有则跟随主模型。只初始化一次，不因账号变化改写配置。通用 `bash` 不是受限 Git 工具；禁止暂存、推送等是该预设的行为要求。
 
 ### Paidax 编码模式
 
