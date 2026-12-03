@@ -1,6 +1,6 @@
 {
   "name": "@paidax/dsh-todo",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "description": "Keep the native checklist across turns and read it",
   "type": "module",
   "main": "./index.js",
@@ -16,10 +16,10 @@
   ],
   "engines": {
     "node": ">=24.22.3",
-    "dsh": "0.2.3-alpha.2"
+    "dsh": "0.2.3-alpha.3"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-tools": "0.2.3-alpha.2"
+    "@deepseek-ai/dsh-tools": "0.2.3-alpha.3"
   },
   "dsh": {
     "bundle": {

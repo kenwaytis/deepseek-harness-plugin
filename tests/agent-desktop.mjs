@@ -117,12 +117,20 @@ try {
   }
   const a = await agent('paidax'),
     paidax = await prompt(a)
+  const allPlugins = process.argv.includes('--all-plugins')
+  if (allPlugins) {
+    assert(ctx.llm.listProviders().some(({ id }) => id === 'paidax-chatgpt'))
+    assert(ctx.commands.list(a).some(({ name }) => name === 'discuss'))
+    assert(ctx.web.listProviders().fetch.some(({ id }) => id === 'paidax-http-reader'))
+    assert.equal((await call(a, 'set_appearance_palette', {})).isError, false)
+  }
   console.log('Paidax tools:', paidax)
   assert.deepEqual(
     paidax,
     'ask_user_question bash edit glob grep job_kill job_list job_output read read_image skill todo_read todo_write web_fetch web_search write'
       .replace(' bash ', process.platform === 'win32' ? ' pwsh ' : ' bash ')
       .split(' ')
+      .concat(allPlugins ? ['set_appearance_palette'] : [])
       .sort(),
   )
   for (const preset of ['standard', 'minimal']) {
