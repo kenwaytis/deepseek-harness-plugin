@@ -1,13 +1,14 @@
 // Run from a disposable built Harness checkout, as apps/web/tests/paidax-bundles.e2e.ts.
-import { join } from 'node:path'
+import { mkdtemp } from 'node:fs/promises'
+import { basename, join } from 'node:path'
 import { expect, it, vi } from 'vitest'
 import { chromium } from 'playwright'
 import { launchWebScaffold } from './scaffold.ts'
 import { openSettings, newEnglishPage } from './support.ts'
 
-it('loads four external bundles, connects an isolated subscription and keeps Fast across a plugin restart', async () => {
+it('loads rc.5 bundles, preserves subscription settings and edits messages in a new branch', async () => {
   const root = process.env.PAIDAX_PLUGIN_ROOT!
-  const packages = ['chatgpt', 'discuss', 'todo', 'reader'].map((n) => ({
+  const packages = ['appearance', 'chatgpt', 'discuss', 'todo', 'reader', 'message-actions'].map((n) => ({
     dir: join(root, n),
     enabled: true,
   }))
@@ -48,9 +49,11 @@ it('loads four external bundles, connects an isolated subscription and keeps Fas
       }
       if (url === 'https://api.openai.com/v1/responses') {
         const req = new Request(input, init)
-        requests.push(await req.json())
+        const body = await req.json()
+        // rc.5 can also request a session title; only Agent steps carry tools.
+        if (body.tools?.length) requests.push(body)
         const n = requests.length
-        const fn = n === 1 ? 'todo_write' : n === 3 ? 'todo_read' : null
+        const fn = !body.tools?.length ? null : n === 1 ? 'todo_write' : n === 3 ? 'todo_read' : null
         const item = fn
           ? {
               type: 'function_call',
@@ -111,6 +114,10 @@ it('loads four external bundles, connects an isolated subscription and keeps Fas
       const page = await newEnglishPage(browser)
       await page.goto(scaffold.authenticatedUrl)
       await openSettings(page, 'en')
+      const light = page.locator('.paidax-appearance-select').first()
+      await light.selectOption('claude-paper')
+      await expect.poll(() => light.inputValue()).toBe('claude-paper')
+      await light.selectOption('default')
       await page
         .getByRole('dialog', { name: 'Settings', exact: true })
         .getByRole('button', { name: 'Models', exact: true })
@@ -267,6 +274,27 @@ it('loads four external bundles, connects an isolated subscription and keeps Fas
         contextWindow: 272000,
         efforts: ['low', 'medium', 'high', 'xhigh', 'max'],
       })
+      // rc.5 checks remote namespaces when actually accessed, not at mount time.
+      const cwd = await mkdtemp(join(scaffold.workspaceCwd, 'message-actions-'))
+      await ctx.workspaceController.create({ path: cwd })
+      await page.keyboard.press('Escape')
+      await page.reload()
+      await page.getByText(basename(cwd), { exact: true }).first().click()
+      await page.getByRole('button', { name: /^Select model/ }).click()
+      await page.getByText('GPT-6.2 Sol', { exact: true }).last().click()
+      const composer = page.locator('[data-composer-input][contenteditable=true]')
+      await composer.fill('Message before fork')
+      await composer.press('Enter')
+      const actions = page.locator('.pma-row[data-user=true]').last()
+      await actions.getByRole('button', { name: 'Edit', exact: true }).click()
+      const editor = page.locator('.pma-editor')
+      await editor.getByRole('textbox').fill('Edited rc5 test')
+      await editor.getByRole('button', { name: 'Send', exact: true }).click()
+      await editor.waitFor({ state: 'detached' })
+      const edited = page.locator('[data-chat-flow]').getByText('Edited rc5 test', { exact: true })
+      await edited.waitFor()
+      await actions.getByRole('button', { name: 'Delete', exact: true }).click()
+      await edited.waitFor({ state: 'detached' })
       await account('disconnect')
       expect(await scaffold.ctx.llm.listModels('paidax-chatgpt')).toEqual([])
     } finally {

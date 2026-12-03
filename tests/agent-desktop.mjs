@@ -27,13 +27,14 @@ const { createUserMessage, LlmAdapter } = await hostImport(
   '@deepseek-ai/dsh-llm',
 )
 process.env.DSH_WEB_SEARCH_PROVIDER = 'offline'
+const profileName = process.env.PAIDAX_TEST_PROFILE ?? 'desktop'
 const profile = loadProfileDirectory(
   'dsh',
-  join(home, 'profiles/desktop'),
+  join(home, 'profiles', profileName),
   installAnchor,
 )
 const { ctx, shutdown } = await runProfile({
-  profile: 'desktop',
+  profile: profileName,
   resolvedProfile: { profile, installAnchor },
   environment: loadLayeredEnv('dsh'),
   patchFiles: [],
@@ -127,10 +128,10 @@ try {
   console.log('Paidax tools:', paidax)
   assert.deepEqual(
     paidax,
-    'ask_user_question bash edit glob grep job_kill job_list job_output read read_image skill todo_read todo_write web_fetch web_search write'
+    'ask_user_question bash edit glob grep job_kill job_list job_output read read_image skill todo_read todo_write web_fetch web_search working_directory write'
       .replace(' bash ', process.platform === 'win32' ? ' pwsh ' : ' bash ')
       .split(' ')
-      .concat(allPlugins ? ['set_appearance_palette'] : [])
+      .concat(allPlugins ? ['set_appearance_palette', 'delegate_subagent', 'list_subagent_presets'] : [])
       .sort(),
   )
   for (const preset of ['standard', 'minimal']) {
@@ -139,7 +140,7 @@ try {
       names.includes('load_workspace_dependencies'),
       !!process.env.DSH_PRIMARY_RUNTIME,
     )
-    assert.equal(names.includes('subagent'), preset === 'standard')
+    assert.equal(names.includes('subagent'), !allPlugins && preset === 'standard')
   }
   await mkdir(join(cwd, '.git'))
   await mkdir(join(cwd, 'nested'))
@@ -221,22 +222,24 @@ try {
   )
   assert.equal(await readFile(dest, 'utf8'), current + 'external')
   a.session.append('sandbox/mode', { mode: 'workspace-write' })
-  if (process.platform !== 'win32') {
+  {
+    const win = process.platform === 'win32'
     const shell = (command, extra = {}) =>
-      call(a, 'bash', {
+      call(a, win ? 'pwsh' : 'bash', {
         description: 'Probe shell behavior',
         command,
         ...extra,
       })
-    assert.equal((await shell('export PAIDAX_PROBE=one')).value?.exitCode, 0)
+    const first = await shell(win ? "$env:PAIDAX_PROBE='one'" : 'export PAIDAX_PROBE=one')
+    assert.equal(first.value?.exitCode, 0, JSON.stringify(first))
     assert.match(
-      (await shell('printf "%s" "${PAIDAX_PROBE-unset}"')).content[0].text,
+      (await shell(win ? "if (!$env:PAIDAX_PROBE) { 'unset' }" : 'printf "%s" "${PAIDAX_PROBE-unset}"')).content[0].text,
       /unset/,
     )
-    const timed = await shell('sleep 2', { timeoutMs: 150 })
+    const timed = await shell(win ? 'Start-Sleep -Seconds 2' : 'sleep 2', { timeoutMs: 150 })
     assert.equal(timed.value?.kind, 'foreground', JSON.stringify(timed))
     assert.equal(timed.value?.timedOut, true)
-    const job = await shell('sleep 0.2; printf paidax-background', {
+    const job = await shell(win ? "Start-Sleep -Milliseconds 200; 'paidax-background'" : 'sleep 0.2; printf paidax-background', {
       run_in_background: true,
     })
     assert.equal(job.value?.kind, 'background', JSON.stringify(job))
