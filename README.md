@@ -1,6 +1,6 @@
 # paidax 的 DeepSeek Harness 插件
 
-当前 8 个插件面向 DSH Desktop `0.2.2-rc.5`（Node `24.21.0`）。发现页保留 `0.2.3-alpha.3` 的历史兼容版本；无需添加版本豁免。含可选的 `paidax` 日常编码模式和原生 subagents 插件。没有共享总开关。每个包可单独安装和移除。
+当前 11 个插件面向 DSH Desktop `0.2.2-rc.5`（Node `24.21.0`）。发现页保留 `0.2.3-alpha.3` 的历史兼容版本；无需添加版本豁免。含可选的 `paidax` 日常编码模式和原生 subagents 插件。没有共享总开关。每个包可单独安装和移除。
 
 ## 从发现页安装
 
@@ -39,6 +39,9 @@ dsh plugin --profile desktop add --ignore-scripts "$PWD/artifacts/paidax-dsh-app
 | `@paidax/dsh-reader` | 安装后到网页访问设置，将**抓取**提供方切换为 **HTTP → Jina Reader (404/504)**，搜索选择不动。先由 Harness 的 HTTP 抓取器读取 URL，只有 HTTP 404/504 才尝试匿名 Reader。结果注明回退来源；不转交认证头、片段、带查询参数的地址、内网/本地地址或非默认端口。取消、鉴权错误和策略拒绝不转发；Reader 本身失败不触发更多回退。卸载前把抓取提供方切回 HTTP。 |
 | `@paidax/dsh-chatgpt` | **设置 → 模型 → ChatGPT 订阅**，重新登录一次，选 `paidax-chatgpt` 来源的模型。原生 `openai` 仍用于 API key。模型行可直接切换 Fast；展开后可修改上下文预算与可选推理档位。预算在 Enter 或离开输入框时保存。「恢复默认」只清除该模型的能力覆盖，不改 Fast。Fast 开启时才发送 `service_tier: priority`；不保证账号获准优先处理。 |
 | `@paidax/dsh-message-actions` | 在消息下编辑、分支，或删除最后一轮。操作创建新会话，保留原会话。 |
+| `@paidax/dsh-session-delete` | 在会话行上永久删除 JSONL 会话及其委派的子代理历史，**无二次确认**。有写锁时等待释放，可能需要重启；独立分叉不受影响。 |
+| `@paidax/dsh-session-phosphor` | 工作区会话运行时显示蓝青点阵，等待交互时显示琥珀色慢波，完成未读时显示绿色底色。rc.5 不单独标记失败未读。 |
+| `@paidax/dsh-source-control` | 在右侧栏打开「源代码管理」，查看当前会话所在 Git 工作树的差异、单个或批量暂存、提交和浏览历史。沿用会话沙箱权限。 |
 
 ### 原生 subagents（`@paidax/dsh-subagents`）
 

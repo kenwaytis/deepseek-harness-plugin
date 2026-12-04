@@ -1,13 +1,12 @@
 import { createHash } from 'node:crypto'
-import { basename } from 'node:path'
-import { devNull } from 'node:os'
+import { basename, normalize } from 'node:path'
 
 export function repository(git) {
   async function worktree(cwd, signal) {
     const { text } = await git(cwd, ['rev-parse', '--show-toplevel'], {
       signal,
     })
-    return text.replace(/\r?\n$/, '')
+    return normalize(text.replace(/\r?\n$/, ''))
   }
   async function status(root, signal) {
     const { text } = await git(
@@ -86,7 +85,7 @@ export function repository(git) {
         '--no-textconv',
         '--no-color',
         ...(untracked
-          ? ['--no-index', '--', devNull, path]
+          ? ['--no-index', '--', '/dev/null', path] // Git spelling, including Git for Windows
           : [...(group === 'staged' ? ['--cached'] : []), '--', path]),
       ],
       { signal, preview: true, ok: untracked ? [0, 1] : [0] },

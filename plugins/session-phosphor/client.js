@@ -7,8 +7,9 @@ window.__ModuleLoader__.load({
     const slot = '> span:first-child'
     const primary = (state, tag) => `${row}:has(${slot} > ${tag}[data-state="${state}"][aria-hidden="true"]:first-child + span)`
     const run = primary('ongoing', 'svg'), wait = primary('warning', 'span')
-    const unread = primary('done', 'span'), failed = primary('error', 'span')
-    const active = `:is(${run}, ${wait})`, tinted = `:is(${active}, ${unread}, ${failed})`
+    // rc.5 exposes a single completion reminder, not a distinct failed-unread state.
+    const unread = primary('done', 'span')
+    const active = `:is(${run}, ${wait})`, tinted = `:is(${active}, ${unread})`
 
     // A periodic ribbon under a stationary dot mask. Two opposite control
     // points at the tile seam keep position AND slope continuous on every lap.
@@ -27,7 +28,6 @@ window.__ModuleLoader__.load({
       ${run} { --px-phosphor-tint: light-dark(#e0e7fa, #202d50); }
       ${wait} { --px-phosphor-tint: light-dark(#f7e7d3, #4b3425); }
       ${unread} { --px-phosphor-tint: light-dark(#dbeee5, #23473c); }
-      ${failed} { --px-phosphor-tint: light-dark(#f4dfe3, #52303a); }
       ${tinted} {
         background-color: var(--px-phosphor-tint);
         transition: background-color 400ms ease;

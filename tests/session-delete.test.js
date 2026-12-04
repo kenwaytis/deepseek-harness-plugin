@@ -1,25 +1,38 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createRequire } from 'node:module'
+import { existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { mkdtemp, readFile, realpath, rm, writeFile, symlink, readdir } from 'node:fs/promises'
 import { descendants, erase } from '../plugins/session-delete/history.js'
 
-const header = (id, parentSession, origin) => ({ id, createdAt: 1, version: 4, isSeeded: false, ...(parentSession ? { parentSession, origin } : {}) })
-const headers = [header('parent'), header('child', 'parent', 'subagent'), header('grandchild', 'child', 'subagent'), header('fork', 'parent', 'side'), header('other')]
+// Ordinary Node cannot open Desktop's app.asar. Use the rc.5 development
+// dependencies there; under Electron, exercise the installed package itself.
+if (process.env.DSH_INSTALL_DIR && !existsSync(join(process.env.DSH_INSTALL_DIR, 'package.json'))) {
+  process.env.DSH_INSTALL_DIR = dirname(createRequire(import.meta.url).resolve('@deepseek-ai/dsh/package.json'))
+}
+async function backend(root, compression) {
+  const req = createRequire(join(process.env.DSH_INSTALL_DIR, 'package.json'))
+  const { Context } = req('@deepseek-ai/cordis'), ctx = new Context()
+  const provider = await ctx.plugin(req('@deepseek-ai/dsh-session-persistence-jsonl'), { root, compression })
+  let consumer
+  await ctx.plugin({ inject: ['sessionPersistence'], apply(c) { consumer = c } })
+  return { store: consumer.sessionPersistence, fiber: consumer.fiber, close: () => provider.dispose() }
+}
+
+const header = (id, parentSession, origin) => ({ id, createdAt: 1, version: 4, isSeeded: false, ...(parentSession && { parentSession }), ...(origin && { origin }) })
+const headers = [header('parent'), header('child', 'parent', 'subagent'), header('grandchild', 'child', 'subagent'), header('fork', 'parent'), header('other')]
 test('ownership includes nested subagents but not forks or unrelated sessions', () => {
   assert.deepEqual(descendants('parent', headers.map(header => ({ header }))), ['parent', 'child', 'grandchild'])
 })
 
 for (const compression of ['none', 'zstd']) test(`installed JSONL (${compression}): exclusive deletion, old generations, restart and fork retention`, { skip: !process.env.DSH_INSTALL_DIR }, async () => {
-  const req = createRequire(join(process.env.DSH_INSTALL_DIR, 'package.json'))
-  const { Context } = await import(req.resolve('@deepseek-ai/cordis'))
-  const { JsonlSessionPersistence } = await import(req.resolve('@deepseek-ai/dsh-session-persistence-jsonl'))
   const root = await mkdtemp(join(await realpath(tmpdir()), 'paidax-session-delete-test-'))
-  const openStore = () => new JsonlSessionPersistence(new Context(), { root, compression })
+  const mounts = []
+  const openStore = async () => { const b = await backend(root, compression); mounts.push(b); return b.store }
   try {
-    const store = openStore(), foreign = openStore()
+    const store = await openStore(), foreign = await openStore()
     for (const h of headers) { const w = await store.create(h); await w.flush(); await w.close() }
     const path = (await store.stat('parent')).location.path
     const dir = dirname(path), old = join(dir, compression === 'none' ? 'session.jsonl' : 'session.jsonl.zstd')
@@ -44,24 +57,23 @@ for (const compression of ['none', 'zstd']) test(`installed JSONL (${compression
     await erase(store, members, cleanup); assert.equal(cleaned, true)
     assert.equal(await readFile(sentinel, 'utf8'), 'keep')
     assert.ok((await readdir(dir)).every(name => name === 'session.lock'))
-    const reopened = openStore()
+    const reopened = await openStore()
     assert.deepEqual((await reopened.list()).map(s => s.header.id).sort(), ['fork', 'other'])
     assert.deepEqual(await readFile((await reopened.stat('fork')).location.path), before)
     await assert.rejects(reopened.open('parent', 'read'))
   } finally {
+    await Promise.all(mounts.map(b => b.close()))
     assert.equal(await realpath(root), resolve(root)); assert.equal(dirname(root), await realpath(tmpdir()))
     await rm(root, { recursive: true })
   }
 })
 
 test('host request stops once, survives plugin reload and drains only after release', { skip: !process.env.DSH_INSTALL_DIR }, async () => {
-  const req = createRequire(join(process.env.DSH_INSTALL_DIR, 'package.json'))
-  const { Context } = req('@deepseek-ai/cordis'), { JsonlSessionPersistence } = req('@deepseek-ai/dsh-session-persistence-jsonl')
   const { apply } = await import('../plugins/session-delete/index.js')
   const root = await mkdtemp(join(await realpath(tmpdir()), 'paidax-delete-queue-'))
   const rows = new Map(), stopped = [], live = new Map(), table = { get: k => rows.get(k), put: (k, v) => rows.set(k, v), entries: () => rows.entries(), delete: k => rows.delete(k) }
-  let store = new JsonlSessionPersistence(new Context(), { root, compression: 'none' }), route, dispose, gate
-  const ctx = { get sessionPersistence() { return store }, storageDomain: { open: async () => ({ table: () => table, close() {} }) },
+  let b = await backend(root, 'none'), store = b.store, route, dispose, gate
+  const ctx = { get fiber() { return b.fiber }, get sessionPersistence() { return store }, storageDomain: { open: async () => ({ table: () => table, close() {} }) },
     sessions: { get: k => live.get(k), list: () => [...live.values()] }, agents: { get() {} }, get() {},
     workspaceRegistry: { list: () => [], unpinSession() {}, unarchiveSession() {} },
     parallel: async (event, {sessionId}) => { assert.equal(event, 'workspace/session-stop'); stopped.push(sessionId) }, waterfall: async () => [],
@@ -74,10 +86,11 @@ test('host request stops once, survives plugin reload and drains only after rele
     assert.deepEqual((await accepted.json()).pending, ['parent']); assert.deepEqual(stopped, ['parent', 'child', 'grandchild'])
     assert.deepEqual(await gate({agent:{session:live.get('parent')}}, () => 'allow'), {kind:'reject'})
     await dispose(); await writer.close(); live.clear()
-    store = new JsonlSessionPersistence(new Context(), { root, compression: 'none' }); await apply(ctx)
+    await b.close(); b = await backend(root, 'none'); store = b.store; await apply(ctx)
     assert.equal(rows.size, 0); assert.deepEqual((await store.list()).map(s => s.header.id).sort(), ['fork','other']); await dispose()
+    await b.close(); b = { fiber: {} }
     store = { list() { assert.fail('queried unsupported store') } }; await apply(ctx)
     const status = await route(new Request('http://localhost/api/paidax-session-delete')); assert.equal((await status.json()).enabled, false)
     assert.equal((await post()).status, 409)
-  } finally { assert.equal(await realpath(root), root); assert.equal(dirname(root), await realpath(tmpdir())); await rm(root, {recursive:true}) }
+  } finally { await b.close?.(); assert.equal(await realpath(root), root); assert.equal(dirname(root), await realpath(tmpdir())); await rm(root, {recursive:true}) }
 })

@@ -12,11 +12,13 @@ const domain = defineDomain({ name: 'paidax_session_delete', version: 1, tables:
 
 export async function apply(ctx) {
   const store = ctx.sessionPersistence
-  // Resolve the constructor from the running host, not a second copy in the
-  // plugin profile. A SQLite provider can report JSONL locations before import.
+  // rc.5 keeps the JSONL class private. Check the parent of the fiber that
+  // actually provides our injected store, not just whether JSONL is installed:
+  // another provider can report JSONL locations before importing them.
   const fromHost = createRequire(process.env.DSH_INSTALL_DIR ? resolve(process.env.DSH_INSTALL_DIR, 'package.json') : import.meta.url)
-  const { JsonlSessionPersistence } = fromHost('@deepseek-ai/dsh-session-persistence-jsonl')
-  const enabled = store instanceof JsonlSessionPersistence
+  const jsonl = fromHost('@deepseek-ai/dsh-session-persistence-jsonl')
+  const owner = ctx.fiber.committed?.sessionPersistence?.ctx.fiber
+  const enabled = owner?.parent.fiber.runtime?.callback === jsonl.apply
   const db = enabled && await ctx.storageDomain.open(domain), table = db && db.table('requests')
   const root = enabled && resolve(store.config.root), failures = new Set()
   let chain = Promise.resolve(), closing = false, timer

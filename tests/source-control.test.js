@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { spawnSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import {
   mkdtemp,
   mkdir,
@@ -49,7 +50,7 @@ async function fixture(t) {
 }
 test('literal filenames, unborn unstage, split index/worktree diffs, staged-only commit', async (t) => {
   const { dir, repo, run, status, mutate } = await fixture(t),
-    path = ':(glob)* x\ny.txt'
+    path = process.platform === 'win32' ? '[glob] 空 白.txt' : ':(glob)* x\ny.txt'
   await mkdir(join(dir, 'sub'))
   assert.equal(await repo.worktree(join(dir, 'sub')), dir)
   await writeFile(join(dir, path), 'first\n')
@@ -86,7 +87,7 @@ test('literal filenames, unborn unstage, split index/worktree diffs, staged-only
 test('bulk actions use the whole group and preserve working files before and after the first commit', async (t) => {
   const { dir, status, mutate, run } = await fixture(t)
   const names = Array.from({ length: 122 }, (_, i) => `file ${i}`)
-  names.push(':(glob)*\nname')
+  names.push(process.platform === 'win32' ? '[glob] 空 白.txt' : ':(glob)*\nname')
   await Promise.all(names.map((p) => writeFile(join(dir, p), 'first')))
   await mutate('stageAll')
   assert.equal((await status()).staged.length, names.length)
@@ -158,7 +159,8 @@ test(
   async (t) => {
     const { dir, run } = await fixture(t)
     const { createRequire } = await import('node:module')
-    const req = createRequire(join(process.env.DSH_INSTALL_DIR, 'package.json'))
+    const anchor = join(process.env.DSH_INSTALL_DIR, 'package.json')
+    const req = createRequire(existsSync(anchor) ? anchor : import.meta.url)
     const { Context } = req('@deepseek-ai/cordis'),
       { LocalSubprocessRuntime } = req('@deepseek-ai/dsh-subprocess-local')
     const { apply } = await import('../plugins/source-control/index.js')

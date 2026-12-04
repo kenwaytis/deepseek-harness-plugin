@@ -1,6 +1,6 @@
 {
   "name": "@paidax/dsh-session-delete",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "main": "./index.js",
   "description": "Delete JSONL sessions and their delegated histories",
@@ -19,15 +19,15 @@
     "locale"
   ],
   "engines": {
-    "dsh": "0.2.3-alpha.3",
-    "node": ">=24.22.3"
+    "dsh": "0.2.2-rc.5",
+    "node": ">=24.21.0"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-session-persistence-jsonl": "0.2.3-alpha.3",
-    "@deepseek-ai/dsh-storage-domain": "0.2.3-alpha.3"
+    "@deepseek-ai/dsh-session-persistence-jsonl": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-storage-domain": "0.2.2-rc.5"
   },
   "dependencies": {
-    "zod": "4.4.3"
+    "zod": "4.6.6"
   },
   "dsh": {
     "bundle": {
