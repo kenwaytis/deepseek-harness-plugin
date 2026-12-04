@@ -1,5 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { createHash } from 'node:crypto'
+import { readRequestImageFile } from '@deepseek-ai/dsh-attachment-local'
 import { subscription, route } from '../plugins/chatgpt/provider.js'
 const row = { id: 'gpt-4.1', name: 'Account GPT' }
 function fakeContext(hasGrant = true) {
@@ -94,6 +99,35 @@ test('account discovery and Responses stay subscription-only; Fast is an outboun
   assert.ok(requests.every((b) => b.store === false && b.stream === true))
   await p.disconnect()
   assert.deepEqual(await p.adapter.listModels(route), [])
+})
+test('a pasted PNG survives rc.5 attachment preparation and reaches the Responses payload', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'chatgpt-image-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='
+  const data = Buffer.from(png, 'base64')
+  const attachment = {
+    attachmentId: `sha256:${createHash('sha256').update(data).digest('hex')}`,
+    mediaType: 'image/png', bytes: data.length, width: 1, height: 1,
+  }
+  const ctx = fakeContext()
+  ctx.get = (name) => name === 'attachments' ? {
+    readImageRequest: (ref, target, signal) => readRequestImageFile(root, { ref, data }, target, signal),
+    imageHostPath: () => undefined,
+  } : undefined
+  const p = subscription(ctx, () => false)
+  p.build([row])
+  let body
+  t.mock.method(globalThis, 'fetch', async (input, init) => {
+    body = await new Request(input, init).json()
+    return response()
+  })
+  const chunks = await Array.fromAsync(p.adapter.stream({
+    provider: route, model: row.id,
+    messages: [{ role: 'user', content: [{ type: 'image', attachment }] }],
+  }))
+  assert.notEqual(chunks.at(-1)?.reason?.kind, 'error', JSON.stringify(chunks.at(-1)))
+  const image = body.input.flatMap(m => m.content).find(b => b.type === 'input_image')
+  assert.equal(image?.image_url, `data:image/png;base64,${png}`)
 })
 test('only the explicit overload becomes SERVER; streaming alone does not retry', async (t) => {
   const p = subscription(fakeContext(), () => false)

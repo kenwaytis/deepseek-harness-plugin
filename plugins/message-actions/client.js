@@ -169,6 +169,7 @@ window.__ModuleLoader__.load({
         'locale',
         'sessions',
         'remote',
+        'remote.session',
         'uiConversation',
         'uiWorkspace',
         'fileUpload',

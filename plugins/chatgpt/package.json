@@ -1,6 +1,6 @@
 {
   "name": "@paidax/dsh-chatgpt",
-  "version": "0.2.2",
+  "version": "0.2.4",
   "description": "Independent ChatGPT subscription provider and per-model Fast mode",
   "type": "module",
   "main": "./index.js",
@@ -18,15 +18,15 @@
     "locale/*.json"
   ],
   "engines": {
-    "node": ">=24.22.3",
-    "dsh": "0.2.3-alpha.3"
+    "node": ">=24.21.0",
+    "dsh": "0.2.2-rc.5"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-llm": "0.2.3-alpha.3",
-    "@deepseek-ai/dsh-llm-pi-ai": "0.2.3-alpha.3",
-    "@deepseek-ai/dsh-credentials": "0.2.3-alpha.3",
-    "@deepseek-ai/dsh-client-ui-primitives": "0.2.3-alpha.3",
-    "@deepseek-ai/dsh-storage-domain": "0.2.3-alpha.3"
+    "@deepseek-ai/dsh-llm": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-llm-pi-ai": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-credentials": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-client-ui-primitives": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-storage-domain": "0.2.2-rc.5"
   },
   "dsh": {
     "bundle": {

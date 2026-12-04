@@ -1,12 +1,13 @@
 import { mkdirSync, readdirSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
-const out = new URL('../artifacts/', import.meta.url)
+import { fileURLToPath } from 'node:url'
+const out = fileURLToPath(new URL('../artifacts/', import.meta.url))
 mkdirSync(out, { recursive: true })
-await import('./build-agent.js')
+// Pack the checked-in agent bundle, exactly as a pinned Git install would.
 for (const name of readdirSync(new URL('../plugins/', import.meta.url))) {
   execFileSync(
-    'npm',
-    ['pack', '--ignore-scripts', '--pack-destination', out.pathname],
+    process.execPath,
+    [process.env.npm_execpath, 'pack', '--ignore-scripts', '--pack-destination', out],
     { cwd: new URL(`../plugins/${name}/`, import.meta.url), stdio: 'inherit' },
   )
 }

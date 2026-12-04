@@ -15,13 +15,14 @@ const { loadProfileDirectory, loadLayeredEnv } = host(
 )
 const { runProfile } = host('@deepseek-ai/dsh/profile-boot'),
   { LlmAdapter } = host('@deepseek-ai/dsh-llm')
+const profileName = process.env.PAIDAX_TEST_PROFILE ?? 'desktop'
 const profile = loadProfileDirectory(
   'dsh',
-  join(home, 'profiles/desktop'),
+  join(home, 'profiles', profileName),
   anchor,
 )
 const { ctx } = await runProfile({
-  profile: 'desktop',
+  profile: profileName,
   resolvedProfile: { profile, installAnchor: anchor },
   environment: loadLayeredEnv('dsh'),
   patchFiles: [],
@@ -114,7 +115,7 @@ try {
   const ptc = await createAgent('ptc')
   async function checkBindings(expected) {
     const result = await call('run_code', {
-      code: `inspect([${['subagent', 'subagent_fork', 'delegate_subagent'].map(n => `typeof tools.${n}`).join(',')}].join('/'))`,
+      code: `console.log([${['subagent', 'subagent_fork', 'delegate_subagent'].map(n => `typeof tools.${n}`).join(',')}].join('/'))`,
       description: 'Check role delegation bindings',
     }, ptc)
     assert.equal(result.isError, false, JSON.stringify(result))
@@ -140,7 +141,7 @@ try {
     assert.deepEqual(req.tools.map((t) => t.name).sort(), expected.sort())
     assert(
       JSON.stringify(req.systemPrompt ?? req.system ?? req.messages).includes(
-        role.prompt.split('\n')[0],
+        role.prompt.split(/\r?\n/)[0],
       ),
     )
     return req
@@ -158,14 +159,8 @@ try {
     await ctx.settings.mutate('ui-settings-general', [
       { op: 'set', path: ['welcomeNoticeVersion'], value: '2026-09-28.1' },
     ])
-    const urls = []
-    ctx.emit(
-      ctx.webServer,
-      'webserver/entry-url',
-      ctx.webApp.getAdvertisedUrl(),
-      urls,
-    )
-    const browser = await chromium.launch()
+    const url = ctx.connection.authenticatedUrl(ctx.webApp.getAdvertisedUrl())
+    const browser = await chromium.launch({ executablePath: process.env.PAIDAX_CHROMIUM })
     try {
       const page = await browser.newPage({
         viewport: { width: 1440, height: 900 },
@@ -177,9 +172,7 @@ try {
         if (m.type() === 'error')
           console.error('Client:', m.text().slice(0, 360))
       })
-      await page.goto(
-        urls.find((u) => new URL(u.url).searchParams.has('token')).url,
-      )
+      await page.goto(url)
       await page.getByRole('button', { name: /^(职位|Roles)$/ }).click()
       const scout = page.locator('.px-card').filter({ hasText: '快速侦查员' })
       await scout.waitFor()
@@ -246,6 +239,11 @@ try {
   role.prompt = 'UPDATED_SYSTEM_ONLY_MARKER'
   await api('update', { revision: state.revision, role })
   await delegate(role, ['read'])
+  // Direct dispatch must enforce the same list as the model-facing schema.
+  const restricted = await createAgent(`paidax-subagent-${role.id}`)
+  const denied = await call('working_directory', {}, restricted)
+  assert.equal(denied.isError, true)
+  assert.match(JSON.stringify(denied), /UNKNOWN_TOOL|unknown tool/i)
   const runtime = [...ctx.registry.values()].find(r => r.name === 'paidax-subagents')
   const [fiber] = runtime.fibers
   await fiber.dispose()
@@ -259,7 +257,7 @@ try {
   assert(ctx.tools.get(alias, custom))
   // Re-enable with the same live Agents: neither a new session nor a preset
   // rewrite should be necessary to reapply the restriction.
-  const rolesPlugin = createRequire(join(home, 'profiles/desktop/package.json'))('@paidax/dsh-subagents')
+  const rolesPlugin = createRequire(join(home, 'profiles', profileName, 'package.json'))('@paidax/dsh-subagents')
   const reload = ctx.plugin(rolesPlugin)
   await reload
   assert(ctx.tools.get('delegate_subagent', a))
