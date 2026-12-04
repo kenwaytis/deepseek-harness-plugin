@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Source control",
+    "description": "Review file diffs, stage changes and commit in the session worktree from the right sidebar."
+  }
+}
