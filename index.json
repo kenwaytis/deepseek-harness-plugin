@@ -474,6 +474,35 @@
           }
         }
       ]
+    },
+    {
+      "name": "@paidax/dsh-session-phosphor",
+      "title": {
+        "en": "Session phosphor",
+        "zh": "会话磷光阵列",
+        "ja": "セッションの光点ウェーブ"
+      },
+      "description": {
+        "en": "Workspace sessions show blue-cyan dot waves while running and slower amber waves while waiting for input. Unread and failed unread sessions use solid green and red fills.",
+        "zh": "工作区会话运行时流过蓝青点阵，等待交互时流过金橙慢波。普通未读和失败未读只保留绿色或红色底色。",
+        "ja": "ワークスペースのセッションに、実行中は青緑の光点、入力待ちにはゆっくり流れる琥珀色の波を表示します。未読は緑、失敗した未読は赤の単色背景です。"
+      },
+      "author": "paidax",
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1796365466,
+          "engines": {
+            "dsh": "0.2.3-alpha.3"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "c25e01441f65164df84c6ff1d8401a0ee72e49be",
+            "path": "plugins/session-phosphor"
+          }
+        }
+      ]
     }
   ]
 }
