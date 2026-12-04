@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Delete sessions",
+    "description": "One click stops a JSONL session and deletes its history and delegated sessions without confirmation. If the host holds the writer, deletion finishes automatically after release, possibly on restart. Keeps independent forks and project files."
+  }
+}

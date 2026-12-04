@@ -1,0 +1,40 @@
+{
+  "name": "@paidax/dsh-session-delete",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./index.js",
+  "description": "Delete JSONL sessions and their delegated histories",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./icon": "./icon.svg",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "files": [
+    "*.js",
+    "cordis.patch.yml",
+    "icon.svg",
+    "locale"
+  ],
+  "engines": {
+    "dsh": "0.2.3-alpha.3",
+    "node": ">=24.22.3"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-session-persistence-jsonl": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-storage-domain": "0.2.3-alpha.3"
+  },
+  "dependencies": {
+    "zod": "4.4.3"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web"
+    }
+  }
+}
