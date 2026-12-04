@@ -4,7 +4,14 @@
 
 ## 从发现页安装
 
-启用 DSH 的「自定义插件索引」，在 **插件 → 发现** 添加仓库 `https://github.com/kenwaytis/deepseek-harness-plugin.git`。DSH 读取默认分支根目录的 `index.json`；其中的插件按版本固定到 Git 提交，可分别安装。发布时应先提交可安装的插件文件，再更新索引中的版本、提交、发布时间和 `engines.dsh`。
+启用 DSH 的「自定义插件索引」，打开 **插件 → 发现**，按 **DSH 版本**复制下表中的一个地址：
+
+| DSH 版本 | 填写的索引地址 |
+| --- | --- |
+| `0.2.2-rc.5`（本机旧版） | `https://raw.githubusercontent.com/kenwaytis/deepseek-harness-plugin/main/index.json` |
+| `0.2.3-alpha.3`（新版） | `git+https://github.com/kenwaytis/deepseek-harness-plugin.git` |
+
+旧版直接读取 JSON，不要填 GitHub 仓库首页或 `.git` 地址。新版也支持上面的 JSON 直链；使用表中的 Git 地址时，会读取默认分支根目录的 `index.json`。两种地址指向同一份索引，不用重复添加。每个插件为两个 DSH 版本分别提供安装包。发布时应先提交可安装的插件文件，再更新索引中的版本、提交、发布时间和 `engines.dsh`。
 
 「发现」和「已安装插件」中的插件名称和简介都跟随 DSH 的应用语言，支持中文、英文和日语，无需单独设置。旧安装包需要更新后才有完整的三语文案。
 
