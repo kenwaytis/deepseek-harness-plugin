@@ -106,6 +106,8 @@ export function apply(ctx) {
             'history',
             'stage',
             'unstage',
+            'stageAll',
+            'unstageAll',
             'commit',
             'commitAll',
           ].includes(action)

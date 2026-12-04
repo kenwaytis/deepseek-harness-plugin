@@ -122,9 +122,20 @@ export function repository(git) {
       })
     return { rows: rows.slice(0, 50), more: rows.length > 50 }
   }
+  async function changeGroup(root, s, stage) {
+    const rows = stage ? s.changes : s.staged
+    if (!rows.length || (stage && rows.some((row) => row.code === 'U')))
+      throw Error('STATUS_CHANGED')
+    const command = stage ? ['add', '-A'] : s.initial ? ['rm', '--cached', '-f'] : ['reset', '-q', 'HEAD']
+    await git(root, [...command, '--pathspec-from-file=-', '--pathspec-file-nul'], {
+      input: rows.map(({ path }) => path + '\0').join(''),
+    })
+  }
   async function mutate(root, { action, path, token, message }) {
     const s = await status(root)
     if (s.token !== token) throw Error('STATUS_CHANGED')
+    if (action === 'stageAll' || action === 'unstageAll')
+      return changeGroup(root, s, action === 'stageAll')
     if (action === 'stage' || action === 'unstage') {
       const stage = action === 'stage'
       if (
@@ -149,17 +160,8 @@ export function repository(git) {
     )
       throw Error('Invalid commit')
     if (action === 'commitAll') {
-      if (
-        s.staged.length ||
-        !s.changes.length ||
-        s.changes.some((x) => x.code === 'U')
-      )
-        throw Error('STATUS_CHANGED')
-      await git(
-        root,
-        ['add', '-A', '--pathspec-from-file=-', '--pathspec-file-nul'],
-        { input: s.changes.map((x) => x.path + '\0').join('') },
-      )
+      if (s.staged.length) throw Error('STATUS_CHANGED')
+      await changeGroup(root, s, true)
     } else if (!s.staged.length) throw Error('STATUS_CHANGED')
     await git(root, ['commit', '-F', '-'], { input: message })
   }
