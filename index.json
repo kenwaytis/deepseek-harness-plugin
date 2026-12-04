@@ -503,6 +503,35 @@
           }
         }
       ]
+    },
+    {
+      "name": "@paidax/dsh-source-control",
+      "title": {
+        "en": "Source control",
+        "zh": "源代码管理",
+        "ja": "ソース管理"
+      },
+      "description": {
+        "en": "Review file diffs, stage changes and commit in the session worktree from the right sidebar.",
+        "zh": "在右侧栏审查当前会话工作树的文件差异、暂存并提交更改，浏览分支提交图。",
+        "ja": "右サイドバーでセッションの作業ツリーの差分を確認し、ファイルのステージ、コミット、履歴の閲覧ができます。"
+      },
+      "author": "paidax",
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1796366997,
+          "engines": {
+            "dsh": "0.2.3-alpha.3"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "7c5be14942ac996f6135b361872f584edb9bcdde",
+            "path": "plugins/source-control"
+          }
+        }
+      ]
     }
   ]
 }
