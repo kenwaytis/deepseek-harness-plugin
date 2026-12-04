@@ -328,6 +328,35 @@
           }
         }
       ]
+    },
+    {
+      "name": "@paidax/dsh-session-delete",
+      "title": {
+        "en": "Delete sessions",
+        "zh": "删除会话",
+        "ja": "セッション削除"
+      },
+      "description": {
+        "en": "One click stops a JSONL session and deletes its history and delegated sessions without confirmation. If the host holds the writer, deletion finishes automatically after release, possibly on restart. Keeps independent forks and project files.",
+        "zh": "一键停止并永久删除 JSONL 会话及其委派的子代理历史，无二次确认。若宿主持有写入锁，将在释放后自动完成，可能需要重启。保留独立分叉和项目文件。",
+        "ja": "確認なしのワンクリックで JSONL セッションを停止し、委任したサブエージェントを含む履歴を完全に削除します。書き込み中はロック解放後（再起動時の場合あり）に自動で完了します。独立した分岐とプロジェクトファイルは保持します。"
+      },
+      "author": "paidax",
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1796356029,
+          "engines": {
+            "dsh": "0.2.3-alpha.3"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "c0396dc8a8b451b4ecd9d178d8da5ddd4df6bd76",
+            "path": "plugins/session-delete"
+          }
+        }
+      ]
     }
   ]
 }
