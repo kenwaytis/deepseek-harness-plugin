@@ -461,6 +461,19 @@
       "author": "paidax",
       "versions": [
         {
+          "version": "0.1.1",
+          "publishTimestamp": 1796376357,
+          "engines": {
+            "dsh": "0.2.2-rc.5"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "08f530dda1ec2018be9ec8b4d909514d8b86c811",
+            "path": "plugins/session-delete"
+          }
+        },
+        {
           "version": "0.1.0",
           "publishTimestamp": 1796356029,
           "engines": {
@@ -483,12 +496,25 @@
         "ja": "セッションの光点ウェーブ"
       },
       "description": {
-        "en": "Workspace sessions show blue-cyan dot waves while running and slower amber waves while waiting for input. Unread and failed unread sessions use solid green and red fills.",
-        "zh": "工作区会话运行时流过蓝青点阵，等待交互时流过金橙慢波。普通未读和失败未读只保留绿色或红色底色。",
-        "ja": "ワークスペースのセッションに、実行中は青緑の光点、入力待ちにはゆっくり流れる琥珀色の波を表示します。未読は緑、失敗した未読は赤の単色背景です。"
+        "en": "Workspace sessions show blue-cyan dot waves while running and slower amber waves while waiting for input. Completed, unread sessions have a solid green background.",
+        "zh": "工作区会话运行时流过蓝青点阵，等待交互时流过金橙慢波。已完成但未读的会话显示绿色底色。",
+        "ja": "ワークスペースのセッションに、実行中は青緑の光点、入力待ちにはゆっくり流れる琥珀色の波を表示します。完了後にまだ開いていないセッションは緑の単色背景で表示します。"
       },
       "author": "paidax",
       "versions": [
+        {
+          "version": "0.1.1",
+          "publishTimestamp": 1796376357,
+          "engines": {
+            "dsh": "0.2.2-rc.5"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "08f530dda1ec2018be9ec8b4d909514d8b86c811",
+            "path": "plugins/session-phosphor"
+          }
+        },
         {
           "version": "0.1.0",
           "publishTimestamp": 1796365466,
@@ -518,6 +544,19 @@
       },
       "author": "paidax",
       "versions": [
+        {
+          "version": "0.1.3",
+          "publishTimestamp": 1796376357,
+          "engines": {
+            "dsh": "0.2.2-rc.5"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "08f530dda1ec2018be9ec8b4d909514d8b86c811",
+            "path": "plugins/source-control"
+          }
+        },
         {
           "version": "0.1.2",
           "publishTimestamp": 1796370856,
