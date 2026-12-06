@@ -395,14 +395,15 @@ window.__ModuleLoader__.load({
           h('section', { id: `${uid}-models`, className: 'pmc-disclosure', hidden: pane !== 'models', 'aria-label': t('choose') }, pane === 'models' && h(Fragment, null,
             h('input', { type: 'search', value: query, onChange: e => setQuery(e.target.value), placeholder: t('search'), 'aria-label': t('search') }),
             h('div', { className: 'pmc-choices' }, state && ordered(state, query).map(row => {
-              const group = state.preferences[row.key]?.favorite ? t('favorite') : row.providerName
+              const favorite = state.preferences[row.key]?.favorite
+              const group = favorite ? t('favorite') : row.providerName
               const heading = group !== lastGroup; lastGroup = group
               return h(Fragment, { key: row.key }, heading && h('div', { className: 'pmc-group' }, group),
                 h('button', { type: 'button', className: 'pmc-choice', disabled: locked || pending,
                   'aria-pressed': same(current, { provider: row.provider, model: row.id }),
                   onClick: () => update({ action: 'select', provider: row.provider, model: row.id, useDefault: true }) },
                   h('span', { 'aria-hidden': true, style: { width: 12 } }, same(current, { provider: row.provider, model: row.id }) ? '✓' : ''),
-                  h('span', { className: 'pmc-grow' }, row.name, h('span', { className: 'pmc-provider' }, row.providerName))))
+                  h('span', { className: 'pmc-grow' }, row.name, favorite && h('span', { className: 'pmc-provider' }, row.providerName))))
             }), state && !ordered(state, query).length && h('p', { role: 'status', className: 'pmc-muted' }, t('noResults'))))),
           h(Fragment, null,
               h('div', { className: 'pmc-strength' },
