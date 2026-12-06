@@ -8,7 +8,7 @@ const source = await readFile(new URL('../plugins/model-center/client.js', impor
 // Expose helpers only in the isolated test VM; do not add exports to the loader's plugin contract.
 function capsuleHelpers() {
   let helpers
-  runInNewContext(source.replace('    function Composer(', '    capture({ capsuleMaterial, effortText, dust, drainSelection, menuPlacement });\n    function Composer('), {
+  runInNewContext(source.replace('    function Composer(', '    capture({ capsuleMaterial, effortText, dust, drainSelection, menuPlacement, panelBounds });\n    function Composer('), {
     window: { __ModuleLoader__: { load: m => m.factory(() => ({})) } }, capture: value => { helpers = value },
   })
   return helpers
@@ -19,6 +19,19 @@ test('the disclosure grows away from the composer within the available viewport'
     const placement = menuPlacement(top,bottom,height)
     assert.equal(placement.side,side); assert.equal(placement.room,room)
   }
+})
+test('model menu stays in the document overlay stack underneath the native Team tooltip', () => {
+  assert.match(source, /createPortal\(h\('div', \{ ref: pop/)
+  assert.doesNotMatch(source, /showPopover|hidePopover|popover: 'auto'/)
+  const z = Number(source.match(/\.pmc-pop\{[^}]*z-index:(\d+)/)?.[1])
+  assert.ok(z > 0 && z < 1100, 'rc.5 portaled Team tooltip uses z-index 1100')
+})
+test('body portal stays aligned to the trigger and clipped to the visible viewport', () => {
+  const { panelBounds } = capsuleHelpers(), viewport = { offsetLeft:0,offsetTop:0,width:800,height:800 }
+  const normal = panelBounds({top:740,bottom:770,right:790},viewport,800)
+  assert.equal(normal.left,504); assert.equal(normal.bottom,68); assert.equal(normal.top,undefined)
+  const narrow = panelBounds({top:110,bottom:140,right:100},{offsetLeft:15,offsetTop:90,width:240,height:360},800)
+  assert.equal(narrow.width,216); assert.equal(narrow.left,27); assert.equal(narrow.top,148); assert.equal(narrow.bottom,undefined)
 })
 test('capsule follows the declared stops; labels and particle placement stay independent of locale', () => {
   const { capsuleMaterial, effortText, dust } = capsuleHelpers()
@@ -43,7 +56,7 @@ function setup() {
   const registrations = [], commands = [], dictionaries = [], effects = [], events = new Map(), requests = []
   const sharedStore = { id: 'settings' }
   runInNewContext(source, {
-    window: { __ModuleLoader__: { load(m) { plugin = m.factory(id => { assert.equal(id, 'react'); return {} }) } } },
+    window: { __ModuleLoader__: { load(m) { plugin = m.factory(id => { assert.ok(['react','react-dom'].includes(id)); return {} }) } } },
     AbortController, console,
     fetch: async (_url, options) => {
       const input = JSON.parse(options.body); requests.push(input)

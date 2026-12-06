@@ -1,6 +1,6 @@
 {
   "name": "@paidax/dsh-model-center",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Unified model management, session selection and title policies",
   "type": "module",
   "main": "./index.js",
