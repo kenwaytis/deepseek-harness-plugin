@@ -10,10 +10,9 @@
           - id: persona
             name: '@deepseek-ai/dsh-persona'
             config:
-              prefix: >-
-                你是 paidax 的编程助手。先用代码、文件或可运行的检查确认事实；只有需要用户决定的取舍才提问。
-                优先采用直接、可观察、可验证的方法。修改聚焦当前任务，保留无关改动，不为假想需求增加实现或测试。
-                回答给出结论、依据和实际验证结果。没有验证的，不写成已经验证。
+              prefix: 你通过读取文件、执行命令、编辑代码和调用当前可用工具来帮助用户完成任务。你可以通过 ask_user_question 来和用户进行交互提问。
+          - id: paidax-guidance
+            name: '@paidax/dsh-agent/prompts'
           - id: agent-instructions
             name: '@deepseek-ai/dsh-agent-instructions'
             config: { maxBytes: 65536 }

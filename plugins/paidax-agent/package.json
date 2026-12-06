@@ -1,17 +1,19 @@
 {
   "name": "@paidax/dsh-agent",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Paidax coding preset for DeepSeek Harness Desktop",
   "type": "module",
   "main": "./lib/index.js",
   "exports": {
     ".": "./lib/index.js",
+    "./prompts": "./prompts.js",
     "./package.json": "./package.json",
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./locale/*.json": "./locale/*.json"
   },
   "files": [
     "lib",
+    "prompts.js",
     "cordis.patch.yml",
     "locale/*.json"
   ],
