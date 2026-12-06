@@ -4,7 +4,33 @@ import { readFile } from 'node:fs/promises'
 import { runInNewContext } from 'node:vm'
 
 const source = await readFile(new URL('../plugins/model-center/client.js', import.meta.url), 'utf8')
-// Registration-contract tests only: no DOM/React emulation or visual assertions.
+// Client contracts and private pure logic only: no DOM/React emulation or visual assertions.
+// Expose helpers only in the isolated test VM; do not add exports to the loader's plugin contract.
+function capsuleHelpers() {
+  let helpers
+  runInNewContext(source.replace('    function Composer(', '    capture({ capsuleMaterial, effortText, dust, drainSelection });\n    function Composer('), {
+    window: { __ModuleLoader__: { load: m => m.factory(() => ({})) } }, capture: value => { helpers = value },
+  })
+  return helpers
+}
+test('capsule follows the declared stops; labels and particle placement stay independent of locale', () => {
+  const { capsuleMaterial, effortText, dust } = capsuleHelpers()
+  const levels = ['off','low','medium','high','xhigh','max'].map(id => ({ id }))
+  assert.deepEqual(levels.map((_,i) => capsuleMaterial(levels,i).count), [0,0,0,9,15,22])
+  assert.equal(capsuleMaterial(levels,-1).count,0)
+  assert.equal(capsuleMaterial([{ id:'low' },{ id:'deep-custom' }],1).count,22)
+  assert.equal(effortText('high',()=>''),'High'); assert.equal(effortText('deep-custom',()=>''),'deep-custom')
+  assert.equal(effortText(undefined,()=> 'Default'),'Default')
+  for (const k of ['--phase','--y']) assert.equal(new Set(dust.map(p=>p[k])).size,22)
+})
+test('rapid releases serialize writes, keep the last intent and report failure against the last accepted value', async () => {
+  const { drainSelection } = capsuleHelpers(), queue = { current:null }, alive = { current:true }
+  const writes = [], accepted = [], errors = [], gates = []
+  const done = drainSelection('low',queue,input => { writes.push(input); const gate=Promise.withResolvers(); gates.push(gate); return gate.promise },alive,v=>accepted.push(v),e=>errors.push(e.message))
+  queue.current='medium'; queue.current='max'; gates[0].resolve('low'); await Promise.resolve(); await new Promise(resolve=>setImmediate(resolve))
+  assert.deepEqual(writes,['low','max']); gates[1].reject(Error('denied')); await done
+  assert.deepEqual(accepted,['low']); assert.deepEqual(errors,['denied'])
+})
 function setup() {
   let plugin
   const registrations = [], commands = [], dictionaries = [], effects = [], events = new Map(), requests = []

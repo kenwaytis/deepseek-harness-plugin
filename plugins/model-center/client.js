@@ -57,7 +57,17 @@ window.__ModuleLoader__.load({
       },
     }
     const css = `
-.pmc{color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;line-height:1.5}.pmc *{box-sizing:border-box}.pmc button,.pmc input,.pmc select{font:inherit;color:inherit}.pmc button{cursor:pointer}.pmc button:disabled,.pmc input:disabled,.pmc select:disabled{opacity:.45;cursor:default}.pmc button:focus-visible,.pmc input:focus-visible,.pmc select:focus-visible{outline:2px solid var(--dsw-alias-border-selected);outline-offset:3px}.pmc-page{padding:4px 4px 24px;max-width:920px;margin:auto}.pmc-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}.pmc h2{font-size:20px;letter-spacing:-.4px;margin:0 0 3px;font-weight:600}.pmc h3{font-size:13px;margin:0;font-weight:600}.pmc p{margin:5px 0}.pmc small,.pmc-muted{color:var(--dsw-alias-label-secondary);font-size:12px}.pmc-btn{border:1px solid var(--dsw-alias-border-l3);background:transparent;border-radius:8px;padding:5px 10px;white-space:nowrap}.pmc-btn:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}.pmc-icon{border:0;background:transparent;border-radius:7px;padding:4px 7px;line-height:1.4}.pmc-icon:hover{background:var(--dsw-alias-interactive-bg-hover)}.pmc-accent{color:var(--dsw-alias-state-business-primary)!important}.pmc-strategies{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:25px}.pmc-card{border:1px solid var(--dsw-alias-border-l3);border-radius:14px;padding:16px;min-width:0;background:var(--dsw-alias-bg-layer-1)}.pmc-card h3{margin-bottom:12px}.pmc-field{display:grid;gap:5px;margin-top:10px}.pmc input:not([type=range]):not([type=checkbox]),.pmc select{min-width:0;width:100%;border:1px solid var(--dsw-alias-border-l3);border-radius:8px;padding:7px 9px;background:var(--dsw-alias-bg-layer-1)}.pmc-list{border:1px solid var(--dsw-alias-border-l3);border-radius:12px;overflow:hidden}.pmc-model+.pmc-model{border-top:1px solid var(--dsw-alias-border-l3)}.pmc-row{display:flex;align-items:center;gap:9px;padding:11px 12px;min-height:58px}.pmc-grow{flex:1;min-width:0}.pmc-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}.pmc-badges{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.pmc-badge{font-size:10px;border-radius:5px;padding:1px 5px;color:var(--dsw-alias-state-business-primary);background:var(--dsw-alias-state-business-tertiary)}.pmc-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.pmc-detail{padding:0 16px 16px;margin-left:28px;display:grid;gap:10px}.pmc-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pmc-divider{border-top:1px solid var(--dsw-alias-border-l3);margin:12px 0}.pmc-switch-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 0}.pmc-switch{width:30px;height:18px;flex-shrink:0;border:0;border-radius:12px;background:var(--dsw-alias-border-l4);padding:2px;display:flex;align-items:center}.pmc-switch>span{width:14px;height:14px;border-radius:50%;background:var(--dsw-alias-bg-layer-1);transition:transform .12s}.pmc-switch[aria-checked=true]{background:var(--dsw-alias-state-business-primary)}.pmc-switch[aria-checked=true]>span{transform:translateX(12px)}.pmc-error{color:var(--dsw-alias-state-warn-label);font-size:12px;overflow-wrap:anywhere;margin:8px 0}.pmc-status{font-size:12px;color:var(--dsw-alias-label-secondary)}.pmc-channel{padding:14px 0;border-bottom:1px solid var(--dsw-alias-border-l3)}.pmc-channel:last-child{border-bottom:0}.pmc-channel-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.pmc-connections{margin-top:24px}.pmc-connections>summary{cursor:pointer;font-weight:600;padding:8px 0}.pmc-check{display:flex;align-items:center;gap:5px;font-size:12px;white-space:nowrap}.pmc-check input{accent-color:var(--dsw-alias-state-business-primary)}.pmc-pill{max-width:240px;border:0;border-radius:999px;background:var(--dsw-alias-interactive-bg-hover);display:inline-flex;align-items:center;gap:6px;padding:5px 10px;min-height:29px;white-space:nowrap}.pmc-pill .pmc-name{font-weight:400;max-width:175px}.pmc-pill small{font-size:12px}.pmc-pop{position:fixed;inset:auto;margin:0;bottom:anchor(top);right:anchor(right);margin-bottom:8px;width:284px;max-width:calc(100vw - 24px);max-height:min(440px,65vh);overflow:auto;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l3);border-radius:16px;padding:12px;box-shadow:0 8px 30px color-mix(in srgb,var(--dsw-alias-label-primary) 13%,transparent);position-try-fallbacks:flip-block,flip-inline}.pmc-strength{position:relative;text-align:center;padding:0 20px 9px}.pmc-strength strong{display:block;font-size:16px;font-weight:500;color:var(--dsw-alias-state-business-primary)}.pmc-model-link{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;border:0;background:transparent;padding:2px 6px;color:var(--dsw-alias-label-secondary)!important;font-size:12px!important}.pmc-reset{position:absolute;right:-4px;top:0}.pmc-range{width:100%;height:25px;margin:8px 0 2px;accent-color:var(--dsw-alias-state-business-primary);cursor:pointer}.pmc-ticks{display:flex;justify-content:space-between;margin:0 7px 8px}.pmc-ticks button{border:0;background:radial-gradient(circle,var(--dsw-alias-border-l4) 2.5px,transparent 3px);height:20px;width:20px;border-radius:50%;padding:0}.pmc-ticks button[aria-pressed=true]{background:radial-gradient(circle,var(--dsw-alias-state-business-primary) 2.5px,transparent 3px)}.pmc-menu-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}.pmc-choices{max-height:285px;overflow:auto;margin:8px -4px}.pmc-choice{width:100%;text-align:left;display:flex;align-items:center;gap:8px;border:0;background:transparent;border-radius:8px;padding:7px 8px}.pmc-choice:hover,.pmc-choice:focus-visible{background:var(--dsw-alias-interactive-bg-hover)}.pmc-choice .pmc-provider{display:block;font-size:10px;color:var(--dsw-alias-label-secondary)}.pmc-group{font-size:11px;color:var(--dsw-alias-label-secondary);padding:8px 8px 3px}.pmc-manage{width:100%;text-align:center;border:0;background:transparent;color:var(--dsw-alias-label-secondary)!important;padding:8px 0 0}.pmc-pop .pmc-switch-row{padding:7px 2px}.pmc-pop [data-slot='conversation.input.model.options']{display:block}.pmc-single{font-size:12px;color:var(--dsw-alias-label-secondary);text-align:center;padding:8px}.pmc-capabilities{padding-top:10px;border-top:1px solid var(--dsw-alias-border-l3)}@media(max-width:620px){.pmc-strategies,.pmc-detail-grid{grid-template-columns:1fr}.pmc-row{gap:5px;padding:10px 7px}.pmc-row .pmc-secondary-action{display:none}.pmc-detail{margin-left:0}.pmc-pill{max-width:185px}}@media(prefers-reduced-motion:reduce){.pmc-switch>span{transition:none}}
+.pmc{color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;line-height:1.5}.pmc *{box-sizing:border-box}.pmc button,.pmc input,.pmc select{font:inherit;color:inherit}.pmc button{cursor:pointer}.pmc button:disabled,.pmc input:disabled,.pmc select:disabled{opacity:.45;cursor:default}.pmc button:focus-visible,.pmc input:focus-visible,.pmc select:focus-visible{outline:2px solid var(--dsw-alias-border-selected);outline-offset:3px}.pmc-page{padding:4px 4px 24px;max-width:920px;margin:auto}.pmc-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}.pmc h2{font-size:20px;letter-spacing:-.4px;margin:0 0 3px;font-weight:600}.pmc h3{font-size:13px;margin:0;font-weight:600}.pmc p{margin:5px 0}.pmc small,.pmc-muted{color:var(--dsw-alias-label-secondary);font-size:12px}.pmc-btn{border:1px solid var(--dsw-alias-border-l3);background:transparent;border-radius:8px;padding:5px 10px;white-space:nowrap}.pmc-btn:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}.pmc-icon{border:0;background:transparent;border-radius:7px;padding:4px 7px;line-height:1.4}.pmc-icon:hover{background:var(--dsw-alias-interactive-bg-hover)}.pmc-accent{color:var(--dsw-alias-state-business-primary)!important}.pmc-strategies{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:25px}.pmc-card{border:1px solid var(--dsw-alias-border-l3);border-radius:14px;padding:16px;min-width:0;background:var(--dsw-alias-bg-layer-1)}.pmc-card h3{margin-bottom:12px}.pmc-field{display:grid;gap:5px;margin-top:10px}.pmc input:not([type=range]):not([type=checkbox]),.pmc select{min-width:0;width:100%;border:1px solid var(--dsw-alias-border-l3);border-radius:8px;padding:7px 9px;background:var(--dsw-alias-bg-layer-1)}.pmc-list{border:1px solid var(--dsw-alias-border-l3);border-radius:12px;overflow:hidden}.pmc-model+.pmc-model{border-top:1px solid var(--dsw-alias-border-l3)}.pmc-row{display:flex;align-items:center;gap:9px;padding:11px 12px;min-height:58px}.pmc-grow{flex:1;min-width:0}.pmc-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}.pmc-badges{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.pmc-badge{font-size:10px;border-radius:5px;padding:1px 5px;color:var(--dsw-alias-state-business-primary);background:var(--dsw-alias-state-business-tertiary)}.pmc-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.pmc-detail{padding:0 16px 16px;margin-left:28px;display:grid;gap:10px}.pmc-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pmc-divider{border-top:1px solid var(--dsw-alias-border-l3);margin:12px 0}.pmc-switch-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 0}.pmc-switch{width:30px;height:18px;flex-shrink:0;border:0;border-radius:12px;background:var(--dsw-alias-border-l4);padding:2px;display:flex;align-items:center}.pmc-switch>span{width:14px;height:14px;border-radius:50%;background:var(--dsw-alias-bg-layer-1);transition:transform .12s}.pmc-switch[aria-checked=true]{background:var(--dsw-alias-state-business-primary)}.pmc-switch[aria-checked=true]>span{transform:translateX(12px)}.pmc-error{color:var(--dsw-alias-state-warn-label);font-size:12px;overflow-wrap:anywhere;margin:8px 0}.pmc-status{font-size:12px;color:var(--dsw-alias-label-secondary)}.pmc-channel{padding:14px 0;border-bottom:1px solid var(--dsw-alias-border-l3)}.pmc-channel:last-child{border-bottom:0}.pmc-channel-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.pmc-connections{margin-top:24px}.pmc-connections>summary{cursor:pointer;font-weight:600;padding:8px 0}.pmc-check{display:flex;align-items:center;gap:5px;font-size:12px;white-space:nowrap}.pmc-check input{accent-color:var(--dsw-alias-state-business-primary)}.pmc-pill:hover:not(:disabled),.pmc-pill[aria-expanded=true]{background:var(--dsw-alias-interactive-bg-hover)}.pmc-pill{max-width:240px;border:0;border-radius:8px;background:transparent;display:inline-flex;align-items:center;gap:6px;padding:5px 10px;min-height:29px;white-space:nowrap}.pmc-pill .pmc-name{font-weight:400;max-width:175px}.pmc-pill small{font-size:12px}.pmc-pop{position:fixed;inset:auto;margin:0;bottom:anchor(top);right:anchor(right);margin-bottom:8px;width:284px;max-width:calc(100vw - 24px);max-height:min(440px,65vh);overflow:auto;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l3);border-radius:16px;padding:12px;box-shadow:0 8px 30px color-mix(in srgb,var(--dsw-alias-label-primary) 13%,transparent);position-try-fallbacks:flip-block,flip-inline}.pmc-strength{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px}.pmc-model-link{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;border:0;background:transparent;padding:2px 6px;color:var(--dsw-alias-label-secondary)!important;font-size:12px!important}.pmc-reset{flex:none}.pmc-model-link:hover{background:var(--dsw-alias-interactive-bg-hover);border-radius:6px}.pmc-menu-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}.pmc-choices{max-height:285px;overflow:auto;margin:8px -4px}.pmc-choice{width:100%;text-align:left;display:flex;align-items:center;gap:8px;border:0;background:transparent;border-radius:8px;padding:7px 8px}.pmc-choice:hover,.pmc-choice:focus-visible{background:var(--dsw-alias-interactive-bg-hover)}.pmc-choice .pmc-provider{display:block;font-size:10px;color:var(--dsw-alias-label-secondary)}.pmc-group{font-size:11px;color:var(--dsw-alias-label-secondary);padding:8px 8px 3px}.pmc-manage{width:100%;text-align:center;border:0;background:transparent;color:var(--dsw-alias-label-secondary)!important;padding:8px 0 0}.pmc-pop .pmc-switch-row{padding:7px 2px}.pmc-pop [data-slot='conversation.input.model.options']{display:block}.pmc-single{font-size:12px;color:var(--dsw-alias-label-secondary);text-align:center;padding:8px}.pmc-capabilities{padding-top:10px;border-top:1px solid var(--dsw-alias-border-l3)}@media(max-width:620px){.pmc-strategies,.pmc-detail-grid{grid-template-columns:1fr}.pmc-row{gap:5px;padding:10px 7px}.pmc-row .pmc-secondary-action{display:none}.pmc-detail{margin-left:0}.pmc-pill{max-width:185px}}@media(prefers-reduced-motion:reduce){.pmc-switch>span{transition:none}}
+.pmc-pill small{overflow:hidden;text-overflow:ellipsis}.pmc-arrow{flex:none;width:6px;height:6px;border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg)}.pmc-pill[aria-expanded=true] .pmc-arrow{transform:translateY(1px) rotate(225deg)}
+.pmc-rail{position:relative;height:30px;border-radius:999px;background:var(--dsw-alias-interactive-bg-hover);box-shadow:inset 0 0 0 1px var(--dsw-alias-border-l3);--w:min(var(--label-width),48%);--x:calc((100% - var(--w)) * var(--position))}
+.pmc-track{position:absolute;inset:2px;border-radius:inherit;overflow:hidden}.pmc-tick{position:absolute;top:50%;height:3px;width:3px;border-radius:50%;background:var(--dsw-alias-label-secondary);transform:translate(-50%,-50%)}
+.pmc-ink{position:absolute;inset:0 auto 0 0;width:calc(var(--x) + var(--w)/2);border-radius:999px 0 0 999px;overflow:hidden;container-type:inline-size;background:linear-gradient(100deg,var(--base),var(--light))}
+.pmc-knob{position:absolute;left:var(--x);width:var(--w);top:0;bottom:0;border-radius:999px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;padding:0 4px;background:var(--base);color:white;font:600 12px/26px ui-monospace,monospace;box-shadow:inset 0 0 0 1px #ffffff70}
+.pmc-range{position:absolute;inset:2px;margin:0;width:calc(100% - 4px);height:calc(100% - 4px);appearance:none;opacity:0!important;cursor:grab;touch-action:pan-y}.pmc-range:active{cursor:grabbing}.pmc-range::-webkit-slider-thumb{appearance:none;width:var(--w);height:26px;cursor:inherit}.pmc-range::-moz-range-thumb{width:var(--w);height:26px;border:0;cursor:inherit}.pmc-rail:has(:focus-visible){outline:2px solid var(--dsw-alias-border-selected);outline-offset:2px}.pmc-rail:has(:disabled){opacity:.45}
+.pmc-rail[data-lit=true] .pmc-ink{background:linear-gradient(90deg,var(--blue),var(--violet) 42%,var(--deep) 72%,var(--blue));background-size:196px 100%;animation:pmc-nebula 5s linear infinite}.pmc-rail[data-lit=true] .pmc-ink:before{content:'';position:absolute;inset:0;background:linear-gradient(112deg,transparent 20%,#d8eaff42 43%,#f7ecff70 49%,transparent 65%);background-size:154px 100%;animation:pmc-sweep 3.7s linear infinite}.pmc-rail[data-lit=true] .pmc-knob{background:linear-gradient(90deg,#40367c,#5a4489 42%,#454a9c 68%,#40367c);background-size:122px 100%;animation:pmc-caplight 3.3s linear infinite}
+.pmc-grain{position:absolute;left:0;top:var(--y);width:var(--size);height:var(--size);border-radius:50%;background:white;opacity:var(--alpha);animation:pmc-cross calc(var(--cross) * var(--rate)) linear infinite;animation-delay:calc(-1 * var(--cross) * var(--rate) * var(--phase))}.pmc-grain:nth-child(7n+3):before{content:'';position:absolute;right:40%;top:25%;height:50%;width:8px;background:linear-gradient(90deg,transparent,#e2eaffc4);border-radius:100%}
+@keyframes pmc-cross{from{transform:translate3d(-12px,0,0)}to{transform:translate3d(calc(100cqw + 12px),var(--lift),0)}}@keyframes pmc-nebula{to{background-position:196px 0}}@keyframes pmc-sweep{to{background-position:154px 0}}@keyframes pmc-caplight{to{background-position:122px 0}}
+@media(prefers-reduced-motion:reduce){.pmc-rail *,.pmc-rail *:before{animation-play-state:paused!important}}.pmc-pop[data-saving-effort=true] button:disabled{opacity:1}
 `
     const key = (provider, model) => JSON.stringify([provider, model])
     const same = (a, b) => a?.provider === b?.provider && a?.model === b?.model
@@ -226,17 +236,54 @@ window.__ModuleLoader__.load({
           !ordered(state, query, hidden).length && h('p', { className: 'pmc-muted', role: 'status' }, t(state.models.length ? 'noResults' : 'empty')),
           h(Channels, { state: channels.value, channelAct, apiAct, account, accountAct, pending, t })))
     }
+    const effortNames = { off: 'Off', minimal: 'Minimal', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'XHigh', max: 'Max', ultra: 'Ultra' }
+    const effortText = (id, t) => Object.hasOwn(effortNames, id) ? effortNames[id] : id || t('modelDefault')
+    const dust = Array.from({ length: 22 }, (_, i) => {
+      const frac = x => x - Math.floor(x)
+      return { '--y': `${8 + ((i * 9 + 4) % 22) * 3.8}%`, '--phase': frac(.19 + i * .618034), '--rate': .87 + frac(i * .414214) * .28,
+        '--size': `${1.3 + frac(.34 + i * .73205) * 1.6}px`, '--alpha': .60 + frac(.47 + i * .23607) * .4, '--lift': `${i % 5 - 2}px` }
+    })
+    function capsuleMaterial(efforts, index) {
+      const id = efforts[index]?.id, position = Math.max(0, index) / Math.max(1, efforts.length - 1)
+      const hues = { off: 210, minimal: 175, low: 155, medium: 211, high: 257, xhigh: 294, max: 335 }
+      const power = index < 0 || id === 'off' ? 0 : position === 1 || id === 'max' || id === 'ultra' ? 3 : id === 'xhigh' ? 2 : id === 'high' || (!Object.hasOwn(hues,id) && position >= .65) ? 1 : 0
+      const hue = Object.hasOwn(hues,id) ? hues[id] : 158 + position * 170
+      return { count: [0,9,15,22][power], style: { '--position': position, '--base': `hsl(${hue} 36% 37%)`, '--light': `hsl(${hue+9} 53% 76%)`,
+        '--cross': ['5s','4.4s','3.4s','2.55s'][power], '--blue': ['','#345fce','#396cde','#387df2'][power],
+        '--violet': ['','#8062de','#a36aef','#ac7bff'][power], '--deep': ['','#514197','#5a3bb2','#6744dd'][power] } }
+    }
+    function EffortRail({ efforts, index, text, t, ...handlers }) {
+      const { count, style } = capsuleMaterial(efforts, index)
+      const width = efforts.reduce((w, e) => Math.max(w, effortText(e.id,t).length * 8 + 14), Math.max(50,t('modelDefault').length * 8 + 14))
+      return h('div', { className: 'pmc-rail', 'data-lit': count > 0, style: { ...style, '--label-width': `${width}px` }, title: `${text} · ${efforts.map(e => effortText(e.id,t)).join(' / ')}` },
+        h('div', { className: 'pmc-track', 'aria-hidden': true }, efforts.map((e,i) => h('i', { key: e.id, className: 'pmc-tick', style: { left: `calc((100% - var(--w)) * ${i/(efforts.length-1)} + var(--w)/2)` } })),
+          h('div', { className: 'pmc-ink' }, dust.slice(0,count).map((s,i) => h('i', { key: i, className: 'pmc-grain', style: s }))), h('span', { className: 'pmc-knob' }, text)),
+        h('input', { className: 'pmc-range', type: 'range', min: 0, max: efforts.length-1, step: 1, value: Math.max(0,index), 'aria-label': t('levels'), 'aria-valuetext': text, ...handlers }))
+    }
+    // Keep writes ordered. While a request is in flight only the latest released stop matters.
+    async function drainSelection(first, queue, select, alive, accepted, rejected) {
+      let next = first
+      do {
+        queue.current = null
+        try { const result = await select(next); if (alive.current) accepted(result) }
+        catch (e) { if (alive.current && !queue.current) rejected(e) }
+        next = queue.current
+      } while (alive.current && next)
+    }
     function Composer({ sessionId, locked, available, useProjection, useCenter, load, session, select, openSettings, renderSlot, t }) {
       const projected = useProjection('modelSelection'), snapshot = useCenter(s => s), state = snapshot.value
       const [local, setLocal] = useState(null), [pane, setPane] = useState('strength'), [open, setOpen] = useState(false), [query, setQuery] = useState('')
       const [pending, setPending] = useState(false), [error, setError] = useState(''), [preview, setPreview] = useState(null)
+      const [optimistic, setOptimistic] = useState(null), queued = useRef(null), writingEffort = useRef(false)
       const trigger = useRef(null), pop = useRef(null), alive = useRef(true), busy = useRef(false), loadSeq = useRef(0), dragValue = useRef(null)
       const uid = useId().replace(/[^a-zA-Z0-9]/g, ''), anchor = `--pmc-${uid}`
       const current = open ? (local?.current ?? projected?.next ?? state?.default) : (projected?.next ?? local?.current ?? state?.default)
       const m = state?.models.find(m => m.key === key(current?.provider, current?.model))
-      const efforts = m?.reasoning?.efforts ?? [], effective = current?.reasoningEffort ?? m?.reasoning?.defaultEffort
-      const index = efforts.findIndex(e => e.id === effective)
-      const displayed = preview === null ? effective : efforts[preview]?.id
+      const efforts = m?.reasoning?.efforts ?? [], effective = current?.reasoningEffort ?? m?.reasoning?.defaultEffort ?? (efforts.length === 1 ? efforts[0].id : undefined)
+      const savingEffort = optimistic && same(optimistic, current)
+      const visibleEffort = savingEffort ? optimistic.effort : effective
+      const index = efforts.findIndex(e => e.id === visibleEffort)
+      const displayed = efforts[preview ?? index]?.id ?? visibleEffort
       useEffect(() => { alive.current = true; void load(); return () => { alive.current = false; loadSeq.current++ } }, [load])
       useEffect(() => {
         const element = pop.current
@@ -250,29 +297,42 @@ window.__ModuleLoader__.load({
         return () => element.removeEventListener('toggle', toggle)
       }, [available])
       useEffect(() => {
-        setPreview(null)
         if (!open || busy.current) return
+        if (dragValue.current === null) setPreview(null)
         const seq = ++loadSeq.current
         void session().then(value => { if (alive.current && seq === loadSeq.current) setLocal(value) }, e => { if (alive.current && seq === loadSeq.current) setError(e.message) })
       }, [projected?.next?.provider, projected?.next?.model, projected?.next?.reasoningEffort])
       useEffect(() => {
-        if (!open || pending) return
+        if (!open) return
         const target = pane === 'models'
           ? pop.current?.querySelector(matchMedia('(pointer: coarse)').matches ? '.pmc-choice' : 'input[type=search]')
-          : pop.current?.querySelector('.pmc-range, .pmc-model-link')
+          : pop.current?.querySelector('.pmc-range:not(:disabled)') ?? pop.current?.querySelector('.pmc-model-link')
         target?.focus()
-      }, [open, pane, pending])
+      }, [open, pane])
       function dismiss() { pop.current?.hidePopover(); setOpen(false); trigger.current?.focus() }
       async function update(input) {
-        if (busy.current) return
-        busy.current = true; loadSeq.current++; setPending(true); setError('')
-        try { const value = await select(input); if (alive.current) { setLocal(value); setPreview(null); dragValue.current = null; setPane('strength') } }
-        catch (e) { if (alive.current) setError(e.message) }
-        finally { busy.current = false; if (alive.current) setPending(false) }
+        const isEffort = input.action === 'select' && input.useDefault === false
+        if (busy.current) {
+          if (isEffort && writingEffort.current) { queued.current = input; setOptimistic(input) }
+          return
+        }
+        busy.current = true; writingEffort.current = isEffort; loadSeq.current++; setPending(true); setError('')
+        if (isEffort) setOptimistic(input)
+        try {
+          await drainSelection(input, queued, select, alive, value => {
+            setLocal(value)
+            if (!isEffort) { setPreview(null); dragValue.current = null; setPane('strength') }
+          }, e => setError(e.message))
+        } finally {
+          busy.current = false; writingEffort.current = false
+          if (alive.current) { setPending(false); setOptimistic(null) }
+        }
       }
       async function show() {
         if (open) { dismiss(); return }
-        setPane(current ? 'strength' : 'models'); setQuery(''); setError(''); setLocal(null); pop.current?.showPopover(); setOpen(true)
+        setPane(current ? 'strength' : 'models'); setQuery(''); setError(''); pop.current?.showPopover(); setOpen(true)
+        if (busy.current) return
+        setLocal(null)
         const seq = ++loadSeq.current
         try { const value = await session(); if (alive.current && seq === loadSeq.current) setLocal(value) }
         catch (e) { if (alive.current && seq === loadSeq.current) setError(e.message) }
@@ -280,9 +340,10 @@ window.__ModuleLoader__.load({
       function commit() {
         const value = dragValue.current
         dragValue.current = null
-        if (value !== null && efforts[value] && efforts[value].id !== effective)
+        if (value === null) return
+        setPreview(null)
+        if (!locked && efforts[value] && efforts[value].id !== visibleEffort)
           void update({ action: 'select', provider: m.provider, model: m.id, effort: efforts[value].id, useDefault: false })
-        else setPreview(null)
       }
       function keyboard(event) {
         if (event.key === 'Escape') {
@@ -300,10 +361,10 @@ window.__ModuleLoader__.load({
       if (!available) return null
       let lastGroup
       return h('div', { className: 'pmc' }, h('style', null, css),
-        h('button', { ref: trigger, type: 'button', className: 'pmc-pill', style: { anchorName: anchor }, disabled: locked || pending, 'aria-expanded': open, 'aria-haspopup': 'dialog', 'aria-controls': uid, onClick: show,
-          title: m ? `${m.name} · ${m.providerName} · ${label(t, effective)}` : t('choose') },
-          h('span', { className: 'pmc-name' }, m?.name ?? t('choose')), m?.reasoning && h('small', null, label(t, effective))),
-        h('div', { ref: pop, id: uid, popover: 'auto', role: 'dialog', 'aria-label': t('choose'), className: 'pmc pmc-pop', style: { positionAnchor: anchor }, onKeyDown: keyboard,
+        h('button', { ref: trigger, type: 'button', className: 'pmc-pill', style: { anchorName: anchor }, disabled: locked, 'aria-expanded': open, 'aria-haspopup': 'dialog', 'aria-controls': uid, onClick: show,
+          title: m ? `${m.name} · ${m.providerName}${efforts.length ? ` · ${effortText(visibleEffort,t)}` : ''}` : t('choose') },
+          h('span', { className: 'pmc-name' }, m?.name ?? t('choose')), efforts.length > 0 && h('small', null, `· ${effortText(visibleEffort,t)}`), h('i', { className: 'pmc-arrow', 'aria-hidden': true })),
+        h('div', { ref: pop, id: uid, popover: 'auto', role: 'dialog', 'aria-label': t('choose'), className: 'pmc pmc-pop', 'data-saving-effort': !!savingEffort, style: { positionAnchor: anchor }, onKeyDown: keyboard,
           tabIndex: -1, onBlur: event => {
             if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget) && event.relatedTarget !== trigger.current) { pop.current?.hidePopover(); setOpen(false) }
           } },
@@ -321,18 +382,15 @@ window.__ModuleLoader__.load({
                   h('span', { className: 'pmc-grow' }, row.name, h('span', { className: 'pmc-provider' }, row.providerName))))
             }), state && !ordered(state, query).length && h('p', { role: 'status', className: 'pmc-muted' }, t('noResults'))))
             : h(Fragment, null,
-              h('div', { className: 'pmc-strength' }, efforts.length > 0 && h('strong', null, label(t, displayed)),
-                h('button', { type: 'button', className: 'pmc-model-link', onClick: () => setPane('models') }, `${m?.name ?? t('choose')} ›`),
+              h('div', { className: 'pmc-strength' },
+                h('button', { type: 'button', className: 'pmc-model-link', disabled: pending && !savingEffort, onClick: () => setPane('models') }, `${m?.name ?? t('choose')} ›`),
                 efforts.length > 0 && button('↺', () => update({ action: 'select', provider: m.provider, model: m.id, useDefault: true }), {
-                  className: 'pmc-icon pmc-reset', disabled: locked || pending, 'aria-label': t('reset'), title: `${t('reset')} · ${label(t, preferred(m, state.preferences[m.key]).effort)}` })),
+                  className: 'pmc-icon pmc-reset', disabled: locked || pending, 'aria-label': t('reset'), title: `${t('reset')} · ${effortText(preferred(m, state.preferences[m.key]).effort,t)}` })),
               !m && h('p', { className: 'pmc-muted' }, t('unavailable')),
-              efforts.length > 1 && h(Fragment, null,
-                index < 0 && preview === null && h('small', null, t('modelDefault')),
-                h('input', { type: 'range', className: 'pmc-range', min: 0, max: efforts.length - 1, step: 1, value: preview ?? Math.max(0, index),
-                  'aria-label': t('effort'), 'aria-valuetext': label(t, displayed), disabled: locked || pending,
-                  onChange: e => { dragValue.current = Number(e.target.value); setPreview(dragValue.current) }, onPointerUp: commit, onPointerCancel: () => { dragValue.current = null; setPreview(null) }, onKeyUp: commit, onBlur: commit }),
-                h('div', { className: 'pmc-ticks' }, efforts.map((e, i) => h('button', { type: 'button', key: e.id, title: `${label(t, e.id)} · ${e.id}`, 'aria-label': label(t, e.id), 'aria-pressed': i === (preview ?? index), disabled: locked || pending,
-                  onClick: () => update({ action: 'select', provider: m.provider, model: m.id, effort: e.id, useDefault: false }) })))),
+              efforts.length === 1 && h('small', null, effortText(efforts[0].id,t)),
+              efforts.length > 1 && h(EffortRail, { efforts, index: preview ?? index, text: effortText(displayed,t), t, disabled: locked || (pending && !savingEffort),
+                onChange: e => { dragValue.current = Number(e.target.value); setPreview(dragValue.current) }, onPointerUp: commit,
+                onPointerCancel: () => { dragValue.current = null; setPreview(null) }, onKeyUp: commit, onBlur: commit }),
               h('div', { className: 'pmc-divider' }),
               renderSlot('conversation.input.model.options', { locked: locked || pending, dismiss, reportFailure: setError }),
               m?.supportsFast && h(Switch, { text: t('fast'), checked: local?.fast ?? false, hint: t('fastHint'), disabled: locked || pending || !local || !same(local.current, current),
