@@ -1,6 +1,6 @@
 # paidax 的 DeepSeek Harness 插件
 
-当前 11 个插件面向 DSH Desktop `0.2.3-alpha.3`（Node `^24.22.3 || >=26.13.1`），包括 `linux-desktop` Fork。发现页保留 `0.2.2-rc.5` 的历史兼容版本；无需添加版本豁免。含可选的 `paidax` 日常编码模式和原生 subagents 插件。没有共享总开关。每个包可单独安装和移除。
+当前提供 12 个插件（Node `^24.22.3 || >=26.13.1`）。新增模型中心 `0.1.0` 与拆分后的 ChatGPT `0.3.0` 面向当前 DSH Desktop `0.2.2-rc.5`；其他插件保留各自声明的 `0.2.3-alpha.3` / `0.2.2-rc.5` 兼容版本。安装时以发现页和包内 `engines.dsh` 为准，不添加版本豁免。含可选的 `paidax` 日常编码模式和原生 subagents 插件。没有共享总开关。每个包可单独安装和移除。
 
 ## 从发现页安装
 
@@ -11,7 +11,7 @@
 | `0.2.2-rc.5`（旧版） | `https://raw.githubusercontent.com/kenwaytis/deepseek-harness-plugin/main/index.json` |
 | `0.2.3-alpha.3`（新版） | `git+https://github.com/kenwaytis/deepseek-harness-plugin.git` |
 
-旧版直接读取 JSON，不要填 GitHub 仓库首页或 `.git` 地址。新版也支持上面的 JSON 直链；使用表中的 Git 地址时，会读取默认分支根目录的 `index.json`。两种地址指向同一份索引，不用重复添加。每个插件为两个 DSH 版本分别提供安装包。发布时应先提交可安装的插件文件，再更新索引中的版本、提交、发布时间和 `engines.dsh`。
+旧版直接读取 JSON，不要填 GitHub 仓库首页或 `.git` 地址。新版也支持上面的 JSON 直链；使用表中的 Git 地址时，会读取默认分支根目录的 `index.json`。两种地址指向同一份索引，不用重复添加。不同插件的可用版本可能不同；模型中心首版只声明已核对的 `0.2.2-rc.5`。发布时应先提交可安装的插件文件，再更新索引中的版本、提交、发布时间和 `engines.dsh`。
 
 「发现」和「已安装插件」中的插件名称和简介都跟随 DSH 的应用语言，支持中文、英文和日语，无需单独设置。旧安装包需要更新后才有完整的三语文案。
 
@@ -44,7 +44,8 @@ dsh plugin --profile desktop add --ignore-scripts "$PWD/artifacts/paidax-dsh-app
 | `@paidax/dsh-todo` | 不替换 `todo_write`。`todo_read` 按本 Agent 会话读取最近一次原生日志中的整份清单；新回合原生面板隐藏时，由同样式的任务面板补位，不重复显示。写空列表会清空，多个进行中项不变。无提醒、无额外消息。 |
 | `@paidax/dsh-appearance` | **设置 → 通用设置 → 外观**下方分别设置「浅色主题」和「深色主题」。安装后两项都保留 DSH 默认；可分别选择 Claude Paper、Tokyo Night。手动切换和「跟随系统」都应用对应配色。界面和代码高亮一起换色，不替换终端 ANSI 色板。停用插件会恢复原生配色，不改变原生外观选择。 |
 | `@paidax/dsh-reader` | 安装后到网页访问设置，将**抓取**提供方切换为 **HTTP → Jina Reader (404/504)**，搜索选择不动。先由 Harness 的 HTTP 抓取器读取 URL，只有 HTTP 404/504 才尝试匿名 Reader。结果注明回退来源；不转交认证头、片段、带查询参数的地址、内网/本地地址或非默认端口。取消、鉴权错误和策略拒绝不转发；Reader 本身失败不触发更多回退。卸载前把抓取提供方切回 HTTP。 |
-| `@paidax/dsh-chatgpt` | **设置 → 模型 → ChatGPT 订阅**，重新登录一次，选 `paidax-chatgpt` 来源的模型。原生 `openai` 仍用于 API key。模型行可直接切换 Fast；展开后可修改上下文预算与可选推理档位。预算在 Enter 或离开输入框时保存。「恢复默认」只清除该模型的能力覆盖，不改 Fast。Fast 开启时才发送 `service_tier: priority`；不保证账号获准优先处理。 |
+| `@paidax/dsh-chatgpt` | `0.3.0` 专注 ChatGPT 订阅登录、模型发现和请求渠道。配合模型中心管理模型偏好、上下文与 Fast；无模型中心时保留紧凑账号卡片。原生 `openai` 仍用于 API key，Fast 不保证获准优先处理。见 [渠道说明](plugins/chatgpt/README.md)。 |
+| `@paidax/dsh-model-center` | **设置 → 模型**统一管理默认对话、标题模型、收藏/隐藏/排序及每模型默认强度/Fast。聊天胶囊先打开强度滑杆，再从模型名称进入列表；保留原生团队协作，Fast 按会话隔离。兼容范围与首版限制见 [模型中心说明](plugins/model-center/README.md)。 |
 | `@paidax/dsh-message-actions` | 在消息下编辑、分支，或删除最后一轮。操作创建新会话，保留原会话。 |
 | `@paidax/dsh-session-delete` | 永久删除 JSONL 会话及其委派的子代理历史。空闲时一键删除，有运行中任务时先确认；占用未释放则提示重试，不在后台补删。独立分叉不受影响。 |
 | `@paidax/dsh-session-phosphor` | 工作区会话运行时显示蓝青点阵，等待交互时显示琥珀色慢波，完成未读时显示绿色底色，失败未读时显示玫红底色。 |
@@ -72,6 +73,15 @@ Linux/macOS 使用独立 bash，Windows 使用独立 pwsh；只有显式后台�
 
 ## 本地验证
 
+### 模型中心首版验证（2026-12-06）
+
+- 使用当前安装版 `0.2.2-rc.5` 的实际接口核对并运行模型中心/ChatGPT 相关测试，23 项通过；三语发现页与包内元数据测试 12 项通过。
+- 完整 `npm test`：61 项，56 通过，5 失败。失败均在未修改的 `plugins/session-delete/index.js:24`：该插件期待导出的 `JsonlSessionPersistence` 构造器，当前 rc.5 包仅导出 `Config`、`JsonlCompressionSchema`、`apply`、`name`，导致 `instanceof` 抛错。本次没有改动会话删除插件，也没有跳过这些测试。
+- 已检查两份 tgz 的运行文件、三语 locale、版本、引擎要求与图标资源；源码已固定到发现页的真实 Git 提交。
+- UI 流程已作源码级自查（入口、失败反馈、键盘、主题 token、团队扩展槽与卸载），但当前没有浏览器控制和插件安装工具，未验证实际渲染或真实登录；更新后的端到端脚本尚未运行。
+
+以下是其他插件原有 alpha.3 验证环境说明：
+
 Node 24.22.3；使用已经构建的 `0.2.3-alpha.3` Harness 工作树提供开发依赖，链接只写本插件项目的 `node_modules/`。本次适配对应 `linux-desktop` 提交 `41e3938b4b3b0a4415288db4b5adf834d5b45009`：
 
 ```sh
@@ -84,4 +94,4 @@ npm run pack:plugins
 
 `tests/agent-desktop.mjs` 对已安装 tgz 的**临时 Desktop profile**运行离线集成测试。令 `DSH_HOME` 位于系统临时目录，设置独立 `DSH_AGENTS_HOME`，用 Desktop 附带的 CLI 给该 profile 安装 Agent 和 Todo tgz；若安装全部 11 个插件，运行测试时加 `--all-plugins`，同时检查职位工具接管。也可从 `web` 模板初始化独立 profile（`dsh --profile validation --from-default-profile web --dump-config`），安装到 `validation` 并设置 `PAIDAX_TEST_PROFILE=validation`。用 Desktop 附带的 Node 执行 `node --expose-internals tests/agent-desktop.mjs <打包运行时的 dsh 目录>`；设置 `DSH_PRIMARY_RUNTIME` 可覆盖有工作区依赖工具的环境，重启进程并加 `--resume` 可验证会话恢复。不要指向日常 profile。`tests/subagents-desktop.mjs --paidax` 另测真实派工、子工具白名单与停用恢复；`DSH_INSTALL_DIR` 指向运行时的 `@deepseek-ai/dsh` 包目录。
 
-`tests/bundles.e2e.ts` 使用 Harness 的正式 Web 组合和 Chromium，需在**独立的测试 checkout** 中作为 `apps/web/tests/paidax-bundles.e2e.ts` 运行（相对 import 指向其测试脚手架）。通过 `PAIDAX_PLUGIN_ROOT` 指向含全部 11 个插件的 `plugins/` 目录，可用 `PAIDAX_CHROMIUM` 指定 Chromium 可执行文件；运行 `vitest run --config vitest.web.config.ts apps/web/tests/paidax-bundles.e2e.ts`。测试模拟 OpenAI 的令牌交换、模型列表和 Responses 流；本地使用真实 OAuth 回环回调、Chromium、插件卸载/重载和 Agent 循环，并检查删除按钮、源代码管理侧栏和成功/失败未读配色。两次 `/discuss` 调用分别执行原生 `todo_write` 和跨轮 `todo_read`，不访问个人账号。登录会向 OpenAI 提供插件自己生成的稳定设备标识；不复用旧 Fork 的标识。
+`tests/bundles.e2e.ts` 使用 Harness 的正式 Web 组合和 Chromium，需在**独立的测试 checkout** 中作为 `apps/web/tests/paidax-bundles.e2e.ts` 运行（相对 import 指向其测试脚手架）。通过 `PAIDAX_PLUGIN_ROOT` 指向包含模型中心在内的 12 个插件的 `plugins/` 目录，可用 `PAIDAX_CHROMIUM` 指定 Chromium 可执行文件；运行 `vitest run --config vitest.web.config.ts apps/web/tests/paidax-bundles.e2e.ts`。测试模拟 OpenAI 的令牌交换、模型列表和 Responses 流；本地使用真实 OAuth 回环回调、Chromium、插件卸载/重载和 Agent 循环，并检查删除按钮、源代码管理侧栏和成功/失败未读配色。两次 `/discuss` 调用分别执行原生 `todo_write` 和跨轮 `todo_read`，不访问个人账号。登录会向 OpenAI 提供插件自己生成的稳定设备标识；不复用旧 Fork 的标识。

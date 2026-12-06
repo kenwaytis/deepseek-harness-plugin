@@ -367,12 +367,25 @@
         "ja": "ChatGPT サブスクリプション"
       },
       "description": {
-        "en": "Use a separate ChatGPT subscription provider and configure Fast mode, context budget, and reasoning level per model.",
-        "zh": "使用独立的 ChatGPT 订阅来源，并按模型设置 Fast 模式、上下文预算和推理档位。",
-        "ja": "ChatGPT サブスクリプションを独立したプロバイダーとして使い、モデルごとに Fast モード、コンテキスト長、推論レベルを設定できます。"
+        "en": "Sign in with ChatGPT, discover subscription models and provide the request channel. Model center manages selection and preferences, including session-scoped Fast.",
+        "zh": "通过 ChatGPT 订阅登录、发现模型并提供请求渠道；模型偏好和选择界面由模型中心管理，支持会话独立 Fast。",
+        "ja": "ChatGPT でログインしてモデルを検出し、リクエスト経路を提供します。モデル選択と設定はモデルセンターが管理し、セッション別 Fast に対応します。"
       },
       "author": "paidax",
       "versions": [
+        {
+          "version": "0.3.0",
+          "publishTimestamp": 1796566729,
+          "engines": {
+            "dsh": "0.2.2-rc.5"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "eabaa794522c665d4f51bbbe24e5ffc170d7457b",
+            "path": "plugins/chatgpt"
+          }
+        },
         {
           "version": "0.2.5",
           "publishTimestamp": 1796556081,
@@ -763,6 +776,35 @@
             "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
             "commit": "7c5be14942ac996f6135b361872f584edb9bcdde",
             "path": "plugins/source-control"
+          }
+        }
+      ]
+    },
+    {
+      "name": "@paidax/dsh-model-center",
+      "title": {
+        "en": "Model center",
+        "zh": "模型中心",
+        "ja": "モデルセンター"
+      },
+      "description": {
+        "en": "Manage models, new-session defaults, reasoning and session titles in one place. Switch models and session Fast from a compact composer panel while keeping Agent Teams.",
+        "zh": "统一管理模型、新会话默认值、思考强度和会话标题；在聊天胶囊中快速切换模型、调节强度并独立控制会话 Fast，保留智能体团队协作。",
+        "ja": "モデル、新規セッションの既定値、推論レベル、タイトルを一元管理。コンパクトな選択パネルでモデルとセッション別 Fast を変更し、エージェントチームも維持します。"
+      },
+      "author": "paidax",
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1796566729,
+          "engines": {
+            "dsh": "0.2.2-rc.5"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "eabaa794522c665d4f51bbbe24e5ffc170d7457b",
+            "path": "plugins/model-center"
           }
         }
       ]
