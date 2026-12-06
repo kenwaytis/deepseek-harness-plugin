@@ -1,6 +1,6 @@
 # paidax 的 DeepSeek Harness 插件
 
-当前 11 个插件面向 DSH Desktop `0.2.2-rc.5`（Node `24.21.0`）。发现页保留 `0.2.3-alpha.3` 的历史兼容版本；无需添加版本豁免。含可选的 `paidax` 日常编码模式和原生 subagents 插件。没有共享总开关。每个包可单独安装和移除。
+当前 11 个插件面向 DSH Desktop `0.2.3-alpha.3`（Node `^24.22.3 || >=26.13.1`），包括 `linux-desktop` Fork。发现页保留 `0.2.2-rc.5` 的历史兼容版本；无需添加版本豁免。含可选的 `paidax` 日常编码模式和原生 subagents 插件。没有共享总开关。每个包可单独安装和移除。
 
 ## 从发现页安装
 
@@ -8,7 +8,7 @@
 
 | DSH 版本 | 填写的索引地址 |
 | --- | --- |
-| `0.2.2-rc.5`（本机旧版） | `https://raw.githubusercontent.com/kenwaytis/deepseek-harness-plugin/main/index.json` |
+| `0.2.2-rc.5`（旧版） | `https://raw.githubusercontent.com/kenwaytis/deepseek-harness-plugin/main/index.json` |
 | `0.2.3-alpha.3`（新版） | `git+https://github.com/kenwaytis/deepseek-harness-plugin.git` |
 
 旧版直接读取 JSON，不要填 GitHub 仓库首页或 `.git` 地址。新版也支持上面的 JSON 直链；使用表中的 Git 地址时，会读取默认分支根目录的 `index.json`。两种地址指向同一份索引，不用重复添加。每个插件为两个 DSH 版本分别提供安装包。发布时应先提交可安装的插件文件，再更新索引中的版本、提交、发布时间和 `engines.dsh`。
@@ -28,7 +28,7 @@ npm run pack:plugins
 例如只安装主题插件：
 
 ```sh
-dsh plugin --profile desktop add --ignore-scripts "$PWD/artifacts/paidax-dsh-appearance-0.1.3.tgz"
+dsh plugin --profile desktop add --ignore-scripts "$PWD/artifacts/paidax-dsh-appearance-0.1.4.tgz"
 ```
 
 如果 Desktop 自带的 `dsh` 不在 `PATH`，用当前安装的 CLI 完整路径替换命令开头的 `dsh`。Linux AppImage 可使用当前挂载目录下的 `resources/runtime/cli/bin/dsh`；挂载目录不是固定路径。
@@ -47,7 +47,7 @@ dsh plugin --profile desktop add --ignore-scripts "$PWD/artifacts/paidax-dsh-app
 | `@paidax/dsh-chatgpt` | **设置 → 模型 → ChatGPT 订阅**，重新登录一次，选 `paidax-chatgpt` 来源的模型。原生 `openai` 仍用于 API key。模型行可直接切换 Fast；展开后可修改上下文预算与可选推理档位。预算在 Enter 或离开输入框时保存。「恢复默认」只清除该模型的能力覆盖，不改 Fast。Fast 开启时才发送 `service_tier: priority`；不保证账号获准优先处理。 |
 | `@paidax/dsh-message-actions` | 在消息下编辑、分支，或删除最后一轮。操作创建新会话，保留原会话。 |
 | `@paidax/dsh-session-delete` | 永久删除 JSONL 会话及其委派的子代理历史。空闲时一键删除，有运行中任务时先确认；占用未释放则提示重试，不在后台补删。独立分叉不受影响。 |
-| `@paidax/dsh-session-phosphor` | 工作区会话运行时显示蓝青点阵，等待交互时显示琥珀色慢波，完成未读时显示绿色底色。rc.5 不单独标记失败未读。 |
+| `@paidax/dsh-session-phosphor` | 工作区会话运行时显示蓝青点阵，等待交互时显示琥珀色慢波，完成未读时显示绿色底色，失败未读时显示玫红底色。 |
 | `@paidax/dsh-source-control` | 在右侧栏打开「源代码管理」，查看当前会话所在 Git 工作树的差异、单个或批量暂存、提交和浏览历史。沿用会话沙箱权限。 |
 
 ### 原生 subagents（`@paidax/dsh-subagents`）
@@ -72,7 +72,7 @@ Linux/macOS 使用独立 bash，Windows 使用独立 pwsh；只有显式后台�
 
 ## 本地验证
 
-Node 24.21.0；使用已经构建的 rc.5 Harness 工作树（发布提交 `9bf478edde`）提供开发依赖，链接只写本插件项目的 `node_modules/`：
+Node 24.22.3；使用已经构建的 `0.2.3-alpha.3` Harness 工作树提供开发依赖，链接只写本插件项目的 `node_modules/`。本次适配对应 `linux-desktop` 提交 `41e3938b4b3b0a4415288db4b5adf834d5b45009`：
 
 ```sh
 node scripts/link-dev.js ../deepseek-harness
@@ -82,6 +82,6 @@ npm run pack:plugins
 
 `npm run pack:plugins` 直接打包提交过的入口，不需要 Harness 工作树。只有修改模式源码才需要重建：`scripts/build-agent.js` 从版本匹配的 Harness 工作树（默认 `../deepseek-harness`，可设 `DSH_SOURCE`）编译复用的读窗口、权限和 diff 辅助代码；tgz 内含生成的 JS 和许可文件，安装端不依赖源码目录。修改模式源码后先在根目录运行 `node scripts/build-agent.js`，将生成的 `plugins/paidax-agent/lib/` 随源码一起提交。单独在 `plugins/paidax-agent/` 运行 `npm pack` 只打包已有构建产物，不重新编译。
 
-`tests/agent-desktop.mjs` 对已安装 tgz 的**临时 Desktop profile**运行离线集成测试。令 `DSH_HOME` 位于系统临时目录，设置独立 `DSH_AGENTS_HOME`，用 Desktop 附带的 CLI 给该 profile 安装 Agent 和 Todo tgz；若安装全部八个插件，运行测试时加 `--all-plugins`，同时检查职位工具接管。rc.5 也可从 `web` 模板初始化独立 profile（`dsh --profile validation --from-default-profile web --dump-config`），安装到 `validation` 并设置 `PAIDAX_TEST_PROFILE=validation`。用 Desktop 附带的 Node 执行 `node --expose-internals tests/agent-desktop.mjs <打包运行时的 dsh 目录>`；设置 `DSH_PRIMARY_RUNTIME` 可覆盖有工作区依赖工具的环境，重启进程并加 `--resume` 可验证会话恢复。不要指向日常 profile。`tests/subagents-desktop.mjs --paidax` 另测真实派工、子工具白名单与停用恢复；`DSH_INSTALL_DIR` 指向运行时的 `@deepseek-ai/dsh` 包目录。
+`tests/agent-desktop.mjs` 对已安装 tgz 的**临时 Desktop profile**运行离线集成测试。令 `DSH_HOME` 位于系统临时目录，设置独立 `DSH_AGENTS_HOME`，用 Desktop 附带的 CLI 给该 profile 安装 Agent 和 Todo tgz；若安装全部 11 个插件，运行测试时加 `--all-plugins`，同时检查职位工具接管。也可从 `web` 模板初始化独立 profile（`dsh --profile validation --from-default-profile web --dump-config`），安装到 `validation` 并设置 `PAIDAX_TEST_PROFILE=validation`。用 Desktop 附带的 Node 执行 `node --expose-internals tests/agent-desktop.mjs <打包运行时的 dsh 目录>`；设置 `DSH_PRIMARY_RUNTIME` 可覆盖有工作区依赖工具的环境，重启进程并加 `--resume` 可验证会话恢复。不要指向日常 profile。`tests/subagents-desktop.mjs --paidax` 另测真实派工、子工具白名单与停用恢复；`DSH_INSTALL_DIR` 指向运行时的 `@deepseek-ai/dsh` 包目录。
 
-`tests/bundles.e2e.ts` 使用 Harness 的正式 Web 组合和 Chromium，需在**独立的测试 checkout** 中作为 `apps/web/tests/paidax-bundles.e2e.ts` 运行（相对 import 指向其测试脚手架）。通过 `PAIDAX_PLUGIN_ROOT` 指向含 `appearance`、`chatgpt`、`discuss`、`todo`、`reader`、`message-actions` 的目录；运行 `vitest run --config vitest.web.config.ts apps/web/tests/paidax-bundles.e2e.ts`。测试模拟 OpenAI 的令牌交换、模型列表和 Responses 流；本地使用真实 OAuth 回环回调、Chromium、插件卸载/重载和 Agent 循环。两次 `/discuss` 调用分别执行原生 `todo_write` 和跨轮 `todo_read`，不访问个人账号。登录会向 OpenAI 提供插件自己生成的稳定设备标识；不复用旧 Fork 的标识。
+`tests/bundles.e2e.ts` 使用 Harness 的正式 Web 组合和 Chromium，需在**独立的测试 checkout** 中作为 `apps/web/tests/paidax-bundles.e2e.ts` 运行（相对 import 指向其测试脚手架）。通过 `PAIDAX_PLUGIN_ROOT` 指向含全部 11 个插件的 `plugins/` 目录，可用 `PAIDAX_CHROMIUM` 指定 Chromium 可执行文件；运行 `vitest run --config vitest.web.config.ts apps/web/tests/paidax-bundles.e2e.ts`。测试模拟 OpenAI 的令牌交换、模型列表和 Responses 流；本地使用真实 OAuth 回环回调、Chromium、插件卸载/重载和 Agent 循环，并检查删除按钮、源代码管理侧栏和成功/失败未读配色。两次 `/discuss` 调用分别执行原生 `todo_write` 和跨轮 `todo_read`，不访问个人账号。登录会向 OpenAI 提供插件自己生成的稳定设备标识；不复用旧 Fork 的标识。

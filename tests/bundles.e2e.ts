@@ -1,14 +1,15 @@
 // Run from a disposable built Harness checkout, as apps/web/tests/paidax-bundles.e2e.ts.
-import { mkdtemp } from 'node:fs/promises'
+import { mkdtemp, writeFile } from 'node:fs/promises'
+import { execFileSync } from 'node:child_process'
 import { basename, join } from 'node:path'
 import { expect, it, vi } from 'vitest'
 import { chromium } from 'playwright'
 import { launchWebScaffold } from './scaffold.ts'
 import { openSettings, newEnglishPage } from './support.ts'
 
-it('loads rc.5 bundles, preserves subscription settings and edits messages in a new branch', async () => {
+it('loads alpha.3 bundles, preserves subscription settings and edits messages in a new branch', async () => {
   const root = process.env.PAIDAX_PLUGIN_ROOT!
-  const packages = ['appearance', 'chatgpt', 'discuss', 'todo', 'reader', 'message-actions'].map((n) => ({
+  const packages = ['appearance', 'chatgpt', 'discuss', 'todo', 'reader', 'message-actions', 'paidax-agent', 'subagents', 'session-delete', 'session-phosphor', 'source-control'].map((n) => ({
     dir: join(root, n),
     enabled: true,
   }))
@@ -50,7 +51,7 @@ it('loads rc.5 bundles, preserves subscription settings and edits messages in a 
       if (url === 'https://api.openai.com/v1/responses') {
         const req = new Request(input, init)
         const body = await req.json()
-        // rc.5 can also request a session title; only Agent steps carry tools.
+        // The Host can also request a session title; only Agent steps carry tools.
         if (body.tools?.length) requests.push(body)
         const n = requests.length
         const fn = !body.tools?.length ? null : n === 1 ? 'todo_write' : n === 3 ? 'todo_read' : null
@@ -95,6 +96,7 @@ it('loads rc.5 bundles, preserves subscription settings and edits messages in a 
       'paidax-http-reader',
     )
     expect(scaffold.ctx.tools.get('todo_read')?.name).toBe('todo_read')
+    expect(await (await scaffold.hostFetch('/api/paidax-session-delete')).json()).toMatchObject({ enabled: true })
     const account = async (action: string, args: object = {}) => {
       const res = await scaffold.hostFetch('/api/paidax-chatgpt/account', {
         method: 'POST',
@@ -109,9 +111,11 @@ it('loads rc.5 bundles, preserves subscription settings and edits messages in a 
       busy: false,
       models: [],
     })
-    const browser = await chromium.launch()
+    const browser = await chromium.launch({ executablePath: process.env.PAIDAX_CHROMIUM })
     try {
       const page = await newEnglishPage(browser)
+      const clientErrors: string[] = []
+      page.on('pageerror', error => clientErrors.push(error.message))
       await page.goto(scaffold.authenticatedUrl)
       await openSettings(page, 'en')
       const light = page.locator('.paidax-appearance-select').first()
@@ -274,25 +278,50 @@ it('loads rc.5 bundles, preserves subscription settings and edits messages in a 
         contextWindow: 272000,
         efforts: ['low', 'medium', 'high', 'xhigh', 'max'],
       })
-      // rc.5 checks remote namespaces when actually accessed, not at mount time.
+      // Exercise the session remote namespace, not just plugin mounting.
       const cwd = await mkdtemp(join(scaffold.workspaceCwd, 'message-actions-'))
+      execFileSync('git', ['init', '--quiet', cwd])
+      await writeFile(join(cwd, 'sidebar-probe.txt'), 'sidebar probe\n')
       await ctx.workspaceController.create({ path: cwd })
       await page.keyboard.press('Escape')
       await page.reload()
       await page.getByText(basename(cwd), { exact: true }).first().click()
       await page.getByRole('button', { name: /^Select model/ }).click()
-      await page.getByText('GPT-6.2 Sol', { exact: true }).last().click()
+      await page.getByRole('menuitem', { name: /^Model\b/ }).click()
+      await page.getByRole('menuitemradio', { name: 'GPT-6.2 Sol', exact: true }).click()
       const composer = page.locator('[data-composer-input][contenteditable=true]')
       await composer.fill('Message before fork')
       await composer.press('Enter')
       const actions = page.locator('.pma-row[data-user=true]').last()
       await actions.getByRole('button', { name: 'Edit', exact: true }).click()
       const editor = page.locator('.pma-editor')
-      await editor.getByRole('textbox').fill('Edited rc5 test')
+      await editor.getByRole('textbox').fill('Edited alpha3 test')
       await editor.getByRole('button', { name: 'Send', exact: true }).click()
       await editor.waitFor({ state: 'detached' })
-      const edited = page.locator('[data-chat-flow]').getByText('Edited rc5 test', { exact: true })
+      const edited = page.locator('[data-chat-flow]').getByText('Edited alpha3 test', { exact: true })
       await edited.waitFor()
+      const workspaceRow = page.getByRole('treeitem', { name: basename(cwd), exact: true })
+      if (await workspaceRow.getAttribute('aria-expanded') !== 'true') await workspaceRow.click()
+      await expect.poll(() => page.locator('.paidax-delete-session').count()).toBeGreaterThan(0)
+      await page.locator('[data-sidebar-right-expand]').click()
+      await page.locator('[data-sidebar-right-guide-entry="paidax-source-control"]').click()
+      await page.getByRole('region', { name: 'Source control', exact: true }).getByText('sidebar-probe.txt', { exact: true }).waitFor()
+      const colors = await page.evaluate(() => {
+        const row = document.createElement('div')
+        row.setAttribute('role', 'treeitem')
+        row.dataset.rowKey = 'session:phosphor-style-probe'
+        row.style.transition = 'none'
+        row.innerHTML = '<span><span data-state="done" aria-hidden="true"></span><span>probe</span></span>'
+        document.body.append(row)
+        try {
+          const done = getComputedStyle(row).backgroundColor
+          row.querySelector('[data-state]')!.setAttribute('data-state', 'error')
+          return [done, getComputedStyle(row).backgroundColor]
+        } finally { row.remove() }
+      })
+      expect(colors[0]).not.toBe('rgba(0, 0, 0, 0)')
+      expect(colors[1]).not.toBe(colors[0])
+      expect(clientErrors).toEqual([])
       await actions.getByRole('button', { name: 'Delete', exact: true }).click()
       await edited.waitFor({ state: 'detached' })
       await account('disconnect')

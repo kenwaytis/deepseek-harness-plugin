@@ -7,6 +7,7 @@ import {
   attributionHeaders,
   LlmError,
   resolveImageAttachmentAccess,
+  resolveRetryPolicy,
 } from '@deepseek-ai/dsh-llm'
 import { PiAiAdapter } from '@deepseek-ai/dsh-llm-pi-ai'
 import { randomUUID } from 'node:crypto'
@@ -135,8 +136,10 @@ export function subscription(ctx, fast, override = () => undefined) {
           maxRequestImageBytes: 20 * 1024 * 1024,
           maxRequestImages: 50,
           imageOffloadCountQuantum: 10,
-          requestImageMaxBytes: 1024 * 1024,
+          requestImageBudgetCount: 20,
+          maxImageBytes: 1024 * 1024,
           requestImagePixelBudget: 2048 ** 2,
+          retryPolicy: resolveRetryPolicy(undefined, `${route} retryPolicy`),
         },
       ],
     ])

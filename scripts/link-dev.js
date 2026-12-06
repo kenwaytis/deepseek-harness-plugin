@@ -4,12 +4,21 @@ import { resolve, dirname, join } from 'node:path'
 const harness = resolve(process.argv[2] ?? '../deepseek-harness'),
   out = resolve('node_modules')
 const deps = {
+  '@deepseek-ai/dsh': 'apps/cli',
+  '@deepseek-ai/cordis': 'vendor/cordis',
+  '@deepseek-ai/schemastery': 'vendor/schemastery',
   '@deepseek-ai/dsh-tools': 'packages/core/tools',
+  '@deepseek-ai/dsh-scope': 'packages/core/scope',
+  '@deepseek-ai/dsh-fs': 'packages/fs/fs',
+  '@deepseek-ai/dsh-sandbox': 'packages/sandbox/sandbox',
+  '@deepseek-ai/dsh-util-code-language': 'packages/util/code-language',
+  '@deepseek-ai/dsh-attachment-local': 'packages/attachment/attachment-local',
   '@deepseek-ai/dsh-llm': 'packages/llm/llm',
   '@deepseek-ai/dsh-llm-pi-ai': 'packages/llm/llm-pi-ai',
   '@deepseek-ai/dsh-credentials': 'packages/credentials/credentials',
   '@deepseek-ai/dsh-web-fetch-http': 'packages/web/web-fetch-http',
   '@deepseek-ai/dsh-storage-domain': 'packages/storage/storage-domain',
+  '@deepseek-ai/dsh-session-persistence-jsonl': 'packages/session/session-persistence-jsonl',
   '@earendil-works/pi-ai':
     'packages/llm/llm-pi-ai/node_modules/@earendil-works/pi-ai',
   zod: 'packages/todo/tool-todo/node_modules/zod',

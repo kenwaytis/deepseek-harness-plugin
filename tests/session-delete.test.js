@@ -9,8 +9,7 @@ import { tmpdir } from 'node:os'
 import { mkdtemp, readFile, realpath, rm, writeFile, symlink, readdir } from 'node:fs/promises'
 import { descendants, erase } from '../plugins/session-delete/history.js'
 
-// Ordinary Node cannot open Desktop's app.asar. Use the rc.5 development
-// dependencies there; under Electron, exercise the installed package itself.
+// Use the packaged Host or the linked development CLI as the dependency anchor.
 if (!process.env.DSH_INSTALL_DIR || !existsSync(join(process.env.DSH_INSTALL_DIR, 'package.json'))) {
   process.env.DSH_INSTALL_DIR = dirname(createRequire(import.meta.url).resolve('@deepseek-ai/dsh/package.json'))
 }
@@ -96,6 +95,14 @@ test('upgrade drops old intents without stopping, hiding or erasing; idle delete
   const h=await harness(t); assert.equal(h.rows.size,0); assert.equal((await h.ids()).length,5); assert.deepEqual(h.stopped,[])
   const r=await h.post(); assert.equal(r.status,'deleted'); assert.deepEqual(r.targets,['parent','child','grandchild']); assert.deepEqual(await h.ids(),['fork','other']); assert.deepEqual(h.stopped,[])
   assert.equal((await h.post()).status,'missing')
+})
+test('a non-JSONL provider is rejected without erasing history', async t => {
+  const h = await harness(t)
+  h.ctx.sessionPersistence = { list: () => h.store.list() }
+  await h.reload()
+  assert.equal((await h.post()).status, 'unsupported')
+  assert.equal((await h.ids()).length, 5)
+  assert.deepEqual(h.stopped, [])
 })
 test('confirmation checks descendant work, cancellation has no side effects, stale confirmations fail',async t=>{
   const h=await harness(t,{running:true}); assert.deepEqual(await h.post(),{status:'confirm',at:1})

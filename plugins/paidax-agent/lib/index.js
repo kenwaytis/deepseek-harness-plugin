@@ -1,10 +1,10 @@
 // plugins/paidax-agent/read.js
 import { defineTool as defineTool2 } from "@deepseek-ai/dsh-tools";
 
-// ../deepseek-harness-rc5/packages/fs/tool-fs/src/read.ts
+// ../deepseek-harness/packages/fs/tool-fs/src/read.ts
 import { ToolArgsError, defineTool } from "@deepseek-ai/dsh-tools";
 
-// ../deepseek-harness-rc5/packages/fs/tool-fs/src/read-render.ts
+// ../deepseek-harness/packages/fs/tool-fs/src/read-render.ts
 import { FsError } from "@deepseek-ai/dsh-fs";
 import { readLangHintForPath } from "@deepseek-ai/dsh-util-code-language";
 var READ_MAX_LINE_LENGTH = 2e3;
@@ -18,9 +18,13 @@ function truncateLine(line, maxLineLength) {
 function lineByteSize(line, currentLineCount) {
   return Buffer.byteLength(line, "utf8") + (currentLineCount > 0 ? 1 : 0);
 }
+function wantsNextLine(acc, request) {
+  return !acc.truncatedByBytes && acc.totalLines + 1 >= request.offset && acc.lines.length < request.limit;
+}
 function consumeLine(acc, rawLine, request) {
+  const wanted = wantsNextLine(acc, request);
   acc.totalLines += 1;
-  if (acc.truncatedByBytes || acc.totalLines < request.offset || acc.lines.length >= request.limit) return;
+  if (!wanted) return;
   const text = truncateLine(rawLine, request.maxLineLength);
   const bytes = lineByteSize(text, acc.lines.length);
   if (acc.outputBytes + bytes > request.maxBytes) {
@@ -41,28 +45,39 @@ function finish(acc, request, displayPath) {
 }
 async function buildWindow(chunks, request, displayPath) {
   const acc = newAccumulator();
-  const lineBufferCap = request.maxLineLength + 1;
+  const lineBufferCap = request.maxLineLength + 2;
   let lineBuffer = "";
-  function appendToLineBuffer(segment) {
-    if (lineBuffer.length >= lineBufferCap) return;
-    lineBuffer += segment;
-    if (lineBuffer.length > lineBufferCap) lineBuffer = lineBuffer.slice(0, lineBufferCap);
+  let lineHasText = false;
+  let lineHasSlice = false;
+  function appendToLineBuffer(chunk, start, end) {
+    const stop = Math.min(end, start + lineBufferCap - lineBuffer.length);
+    if (stop <= start || !wantsNextLine(acc, request)) return;
+    if (start === 0 && stop === chunk.length) {
+      lineBuffer += chunk;
+    } else {
+      lineBuffer += chunk.slice(start, stop);
+      lineHasSlice = true;
+    }
   }
   function flushLine() {
-    consumeLine(acc, stripCarriageReturn(lineBuffer), request);
+    const line = lineHasSlice ? Buffer.from(lineBuffer, "utf16le").toString("utf16le") : lineBuffer;
+    consumeLine(acc, stripCarriageReturn(line), request);
     lineBuffer = "";
+    lineHasSlice = false;
   }
   for await (const chunk of chunks) {
     let startPos = 0;
     let newlinePos;
     while ((newlinePos = chunk.indexOf("\n", startPos)) !== -1) {
-      appendToLineBuffer(chunk.slice(startPos, newlinePos));
+      appendToLineBuffer(chunk, startPos, newlinePos);
       flushLine();
+      lineHasText = false;
       startPos = newlinePos + 1;
     }
-    appendToLineBuffer(chunk.slice(startPos));
+    appendToLineBuffer(chunk, startPos, chunk.length);
+    if (startPos < chunk.length) lineHasText = true;
   }
-  if (lineBuffer.length > 0) flushLine();
+  if (lineHasText) flushLine();
   return finish(acc, request, displayPath);
 }
 function isFileTextLine(value) {
@@ -86,16 +101,16 @@ function readMetaFromMeta(meta) {
   return { path, offset, lines, totalLines, ...lang === void 0 ? {} : { lang } };
 }
 
-// ../deepseek-harness-rc5/packages/fs/tool-fs/src/read-target.ts
+// ../deepseek-harness/packages/fs/tool-fs/src/read-target.ts
 import { FsError as FsError2 } from "@deepseek-ai/dsh-fs";
 
-// ../deepseek-harness-rc5/packages/fs/tool-fs/src/session-cwd.ts
+// ../deepseek-harness/packages/fs/tool-fs/src/session-cwd.ts
 async function sessionResolveOptions(ctx, exec) {
   const cwd = exec.agent === void 0 ? void 0 : await ctx.workingDirectory.ensure(exec.agent, exec.signal);
   return { ...cwd !== void 0 ? { cwd } : {}, signal: exec.signal };
 }
 
-// ../deepseek-harness-rc5/packages/fs/tool-fs/src/read-target.ts
+// ../deepseek-harness/packages/fs/tool-fs/src/read-target.ts
 async function resolveRegularReadTarget(ctx, exec, requestedPath) {
   const target = await ctx.fs.resolve(requestedPath, await sessionResolveOptions(ctx, exec));
   const info = await ctx.fs.stat(target, exec.signal);
@@ -109,7 +124,7 @@ async function resolveRegularReadTarget(ctx, exec, requestedPath) {
   return { target, info };
 }
 
-// ../deepseek-harness-rc5/packages/fs/tool-fs/src/read.ts
+// ../deepseek-harness/packages/fs/tool-fs/src/read.ts
 var READ_LIMIT = 2e3;
 var STREAM_MIN_SIZE = 10 * 1024 * 1024;
 function parsePositiveInteger(value, name2) {
@@ -238,7 +253,7 @@ function registerRead(ctx) {
 import { defineTool as defineTool3, ToolArgsError as ToolArgsError3 } from "@deepseek-ai/dsh-tools";
 import { FsError as FsError5 } from "@deepseek-ai/dsh-fs";
 
-// ../deepseek-harness-rc5/packages/fs/tool-fs/src/sandbox.ts
+// ../deepseek-harness/packages/fs/tool-fs/src/sandbox.ts
 import { ToolArgsError as ToolArgsError2 } from "@deepseek-ai/dsh-tools";
 import { ESCALATION_TARGETS, approveEscalation, escalationHintMarker, sandboxDenialMarker, sandboxPermissionsDescription, validateEscalationArgs } from "@deepseek-ai/dsh-sandbox";
 import { FsError as FsError3 } from "@deepseek-ai/dsh-fs";
@@ -292,15 +307,15 @@ var FsSandboxController = class {
    *   unsandboxed backend.
    */
   async resolvePolicy(toolName, args, exec) {
+    if (this.escalationModes.length === 0 && (args.sandbox_permissions !== void 0 || (args.justification ?? "").trim() !== "")) {
+      throw new ToolArgsError2(["sandbox_permissions and justification are not available in this composition (no sandboxing filesystem to escalate)"]);
+    }
     const standingPolicy = this.policy?.resolve({ ...exec.agent ? { session: exec.agent.session } : {} });
     if (args.sandbox_permissions !== void 0 && args.sandbox_permissions === standingPolicy?.mode) return standingPolicy;
     const justification = args.sandbox_permissions === void 0 && args.justification?.trim() === "" ? void 0 : args.justification;
     validateEscalationArgs(args.sandbox_permissions, justification);
     if (args.sandbox_permissions === void 0 || args.justification === void 0) {
       return standingPolicy;
-    }
-    if (this.escalationModes.length === 0) {
-      throw new ToolArgsError2(["sandbox_permissions is not available in this composition (no sandboxing filesystem to escalate)"]);
     }
     const policy = standingPolicy;
     const approvedMode = await approveEscalation(
@@ -323,7 +338,7 @@ ${escalationHintMarker("operation")}`, "FS_SANDBOX_DENIED", { cause: error });
   }
 };
 
-// ../deepseek-harness-rc5/packages/fs/tool-fs/src/error.ts
+// ../deepseek-harness/packages/fs/tool-fs/src/error.ts
 import { FsError as FsError4 } from "@deepseek-ai/dsh-fs";
 function remediateFsError(error, displayPath) {
   if (!(error instanceof FsError4)) return error;
@@ -340,7 +355,7 @@ function remediateFsError(error, displayPath) {
   return error;
 }
 
-// ../deepseek-harness-rc5/.build-dependencies/diff/libesm/diff/base.js
+// ../deepseek-harness/node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/diff/base.js
 var Diff = class {
   diff(oldStr, newStr, options = {}) {
     let callback;
@@ -542,7 +557,7 @@ var Diff = class {
   }
 };
 
-// ../deepseek-harness-rc5/.build-dependencies/diff/libesm/diff/line.js
+// ../deepseek-harness/node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/diff/line.js
 var LineDiff = class extends Diff {
   constructor() {
     super(...arguments);
@@ -590,7 +605,7 @@ function tokenize(value, options) {
   return retLines;
 }
 
-// ../deepseek-harness-rc5/.build-dependencies/diff/libesm/patch/create.js
+// ../deepseek-harness/node_modules/.pnpm/diff@9.0.0/node_modules/diff/libesm/patch/create.js
 function structuredPatch(oldFileName, newFileName, oldStr, newStr, oldHeader, newHeader, options) {
   let optionsObj;
   if (!options) {
@@ -708,7 +723,7 @@ function splitLines(text) {
   return result;
 }
 
-// ../deepseek-harness-rc5/packages/fs/tool-fs/src/diff.ts
+// ../deepseek-harness/packages/fs/tool-fs/src/diff.ts
 var DIFF_CONTEXT = 3;
 function computeHunkDiffs(path, before, after) {
   const patch = structuredPatch("", "", before, after, void 0, void 0, { context: DIFF_CONTEXT });

@@ -128,7 +128,7 @@ try {
   console.log('Paidax tools:', paidax)
   assert.deepEqual(
     paidax,
-    'ask_user_question bash edit glob grep job_kill job_list job_output read read_image skill todo_read todo_write web_fetch web_search working_directory write'
+    'ask_user_question bash edit glob grep job_kill job_list job_output read read_image skill todo_read todo_write web_fetch web_search write'
       .replace(' bash ', process.platform === 'win32' ? ' pwsh ' : ' bash ')
       .split(' ')
       .concat(allPlugins ? ['set_appearance_palette', 'delegate_subagent', 'list_subagent_presets'] : [])
@@ -138,7 +138,7 @@ try {
     const names = await prompt(await agent(preset))
     assert.equal(
       names.includes('load_workspace_dependencies'),
-      !!process.env.DSH_PRIMARY_RUNTIME,
+      profileName === 'desktop' && !!process.env.DSH_PRIMARY_RUNTIME,
     )
     assert.equal(names.includes('subagent'), !allPlugins && preset === 'standard')
   }

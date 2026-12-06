@@ -235,13 +235,17 @@ try {
   state = await api('create', { revision: state.revision, role })
   const req = await delegate(role, ['grep'])
   assert.equal(req.model, 'explicit-probe')
+  const grepOnly = await createAgent(`paidax-subagent-${role.id}`)
+  const sibling = await call('glob', { pattern: '*' }, grepOnly)
+  assert.equal(sibling.isError, true)
+  assert.match(JSON.stringify(sibling), /UNKNOWN_TOOL|unknown tool/i)
   role.tools = ['read']
   role.prompt = 'UPDATED_SYSTEM_ONLY_MARKER'
   await api('update', { revision: state.revision, role })
   await delegate(role, ['read'])
   // Direct dispatch must enforce the same list as the model-facing schema.
   const restricted = await createAgent(`paidax-subagent-${role.id}`)
-  const denied = await call('working_directory', {}, restricted)
+  const denied = await call('list_subagent_presets', {}, restricted)
   assert.equal(denied.isError, true)
   assert.match(JSON.stringify(denied), /UNKNOWN_TOOL|unknown tool/i)
   const runtime = [...ctx.registry.values()].find(r => r.name === 'paidax-subagents')

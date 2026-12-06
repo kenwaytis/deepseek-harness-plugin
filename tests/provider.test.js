@@ -100,7 +100,7 @@ test('account discovery and Responses stay subscription-only; Fast is an outboun
   await p.disconnect()
   assert.deepEqual(await p.adapter.listModels(route), [])
 })
-test('a pasted PNG survives rc.5 attachment preparation and reaches the Responses payload', async (t) => {
+test('a pasted PNG survives alpha.3 attachment preparation and reaches the Responses payload', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'chatgpt-image-'))
   t.after(() => rm(root, { recursive: true, force: true }))
   const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='
@@ -111,7 +111,10 @@ test('a pasted PNG survives rc.5 attachment preparation and reaches the Response
   }
   const ctx = fakeContext()
   ctx.get = (name) => name === 'attachments' ? {
-    readImageRequest: (ref, target, signal) => readRequestImageFile(root, { ref, data }, target, signal),
+    readImageRequest: (ref, target, signal) => {
+      assert.equal(target.maxImageBytes, 786432)
+      return readRequestImageFile(root, { ref, data }, target, signal)
+    },
     imageHostPath: () => undefined,
   } : undefined
   const p = subscription(ctx, () => false)
