@@ -467,12 +467,25 @@
         "ja": "セッション削除"
       },
       "description": {
-        "en": "One click stops a JSONL session and deletes its history and delegated sessions without confirmation. If the host holds the writer, deletion finishes automatically after release, possibly on restart. Keeps independent forks and project files.",
-        "zh": "一键停止并永久删除 JSONL 会话及其委派的子代理历史，无二次确认。若宿主持有写入锁，将在释放后自动完成，可能需要重启。保留独立分叉和项目文件。",
-        "ja": "確認なしのワンクリックで JSONL セッションを停止し、委任したサブエージェントを含む履歴を完全に削除します。書き込み中はロック解放後（再起動時の場合あり）に自動で完了します。独立した分岐とプロジェクトファイルは保持します。"
+        "en": "Permanently delete idle JSONL sessions and their delegated history. Running work requires confirmation. If still in use, retry explicitly; nothing is queued. Independent forks and project files are kept.",
+        "zh": "永久删除空闲 JSONL 会话及其委派的子代理历史；有运行中任务时先确认。若仍被占用则提示重试，不会排队补删。保留独立分支和项目文件。",
+        "ja": "空き状態の JSONL セッションと委任した子セッションの履歴を完全に削除します。実行中は確認し、使用中なら再試行を案内します。自動削除は予約せず、独立した分岐とプロジェクトファイルを保持します。"
       },
       "author": "paidax",
       "versions": [
+        {
+          "version": "0.1.2",
+          "publishTimestamp": 1796543875,
+          "engines": {
+            "dsh": "0.2.2-rc.5"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "23eb028f0d7e105b5ed9036db91f1e96d40127da",
+            "path": "plugins/session-delete"
+          }
+        },
         {
           "version": "0.1.1",
           "publishTimestamp": 1796376357,
