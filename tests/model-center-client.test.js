@@ -8,11 +8,18 @@ const source = await readFile(new URL('../plugins/model-center/client.js', impor
 // Expose helpers only in the isolated test VM; do not add exports to the loader's plugin contract.
 function capsuleHelpers() {
   let helpers
-  runInNewContext(source.replace('    function Composer(', '    capture({ capsuleMaterial, effortText, dust, drainSelection });\n    function Composer('), {
+  runInNewContext(source.replace('    function Composer(', '    capture({ capsuleMaterial, effortText, dust, drainSelection, menuPlacement });\n    function Composer('), {
     window: { __ModuleLoader__: { load: m => m.factory(() => ({})) } }, capture: value => { helpers = value },
   })
   return helpers
 }
+test('the disclosure grows away from the composer within the available viewport', () => {
+  const { menuPlacement } = capsuleHelpers()
+  for (const [top,bottom,height,side,room] of [[740,770,800,'above',724],[350,380,800,'above',334],[50,80,800,'below',704],[130,160,290,'above',114]]) {
+    const placement = menuPlacement(top,bottom,height)
+    assert.equal(placement.side,side); assert.equal(placement.room,room)
+  }
+})
 test('capsule follows the declared stops; labels and particle placement stay independent of locale', () => {
   const { capsuleMaterial, effortText, dust } = capsuleHelpers()
   const levels = ['off','low','medium','high','xhigh','max'].map(id => ({ id }))
