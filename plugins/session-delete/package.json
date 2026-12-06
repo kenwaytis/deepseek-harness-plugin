@@ -1,6 +1,6 @@
 {
   "name": "@paidax/dsh-session-delete",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "type": "module",
   "main": "./index.js",
   "description": "Delete JSONL sessions and their delegated histories",

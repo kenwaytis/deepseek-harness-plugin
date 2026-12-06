@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
 import { createRequire } from 'node:module'
 import { existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -9,7 +11,7 @@ import { descendants, erase } from '../plugins/session-delete/history.js'
 
 // Ordinary Node cannot open Desktop's app.asar. Use the rc.5 development
 // dependencies there; under Electron, exercise the installed package itself.
-if (process.env.DSH_INSTALL_DIR && !existsSync(join(process.env.DSH_INSTALL_DIR, 'package.json'))) {
+if (!process.env.DSH_INSTALL_DIR || !existsSync(join(process.env.DSH_INSTALL_DIR, 'package.json'))) {
   process.env.DSH_INSTALL_DIR = dirname(createRequire(import.meta.url).resolve('@deepseek-ai/dsh/package.json'))
 }
 async function backend(root, compression) {
@@ -68,29 +70,51 @@ for (const compression of ['none', 'zstd']) test(`installed JSONL (${compression
   }
 })
 
-test('host request stops once, survives plugin reload and drains only after release', { skip: !process.env.DSH_INSTALL_DIR }, async () => {
+async function harness(t, opts = {}) {
   const { apply } = await import('../plugins/session-delete/index.js')
-  const root = await mkdtemp(join(await realpath(tmpdir()), 'paidax-delete-queue-'))
-  const rows = new Map(), stopped = [], live = new Map(), table = { get: k => rows.get(k), put: (k, v) => rows.set(k, v), entries: () => rows.entries(), delete: k => rows.delete(k) }
-  let b = await backend(root, 'none'), store = b.store, route, dispose, gate
-  const ctx = { get fiber() { return b.fiber }, get sessionPersistence() { return store }, storageDomain: { open: async () => ({ table: () => table, close() {} }) },
-    sessions: { get: k => live.get(k), list: () => [...live.values()] }, agents: { get() {} }, get() {},
-    workspaceRegistry: { list: () => [], unpinSession() {}, unarchiveSession() {} },
-    parallel: async (event, {sessionId}) => { assert.equal(event, 'workspace/session-stop'); stopped.push(sessionId) }, waterfall: async () => [],
-    effect(fn) { dispose = fn() }, on(event, fn) { if (event === 'agent/pre-step') gate = fn }, logger: {warn() {}}, connection: {fetch: { register(spec) { route = spec.fetch } }} }
-  const post = () => route(new Request('http://localhost/api/paidax-session-delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionId: 'parent' }) }))
+  const root = await mkdtemp(join(await realpath(tmpdir()), 'paidax-delete-case-'))
+  const b = await backend(root, 'none'), store = b.store
+  let dispose, route, running = opts.running
+  const rows = new Map([['parent', {root, members: [{id:'parent',at:1}]}]])
+  const stopped = [], live = new Map(), forgotten = []
+  const table = { entries: () => rows.entries(), delete: key => rows.delete(key) }
+  const ctx = { fiber: b.fiber, sessionPersistence: store, storageDomain:{open: async () => ({table: () => table, close() {}})},
+    sessions: {get: id => live.get(id), list: () => [...live.values()]},
+    workspaceRegistry: { list: () => [], unpinSession: id => forgotten.push(id), unarchiveSession() {} },
+    parallel: async (event, {sessionId}) => { assert.equal(event,'workspace/session-stop'); stopped.push(sessionId); running = false },
+    waterfall: async (event, {sessionId}) => { assert.equal(event,'workspace/session-activity'); return running && sessionId === 'child' ? [{kind:'turn'}] : [] },
+    effect(fn) { dispose=fn() }, logger:{warn(){}}, connection:{fetch:{register(spec){route=spec.fetch}}} }
+  t.after(async () => { await dispose?.(); await b.close(); assert.equal(await realpath(root),root); assert.equal(dirname(root),await realpath(tmpdir())); await rm(root,{recursive:true}) })
+  for (const h of headers) { const w=await store.create(h); await w.flush(); await w.close() }
+  await apply(ctx)
+  const post = async (id='parent', extra={}) => (await route(new Request('http://localhost/api/paidax-session-delete', {method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({sessionId:id,...extra})}))).json()
+  const ids = async () => (await store.list()).map(s=>s.header.id).sort()
+  return {ctx,post,ids,rows,stopped,live,forgotten,store,root, reload: async () => {await dispose(); await apply(ctx)} }
+}
+
+test('upgrade drops old intents without stopping, hiding or erasing; idle delete succeeds immediately',async t=>{
+  const h=await harness(t); assert.equal(h.rows.size,0); assert.equal((await h.ids()).length,5); assert.deepEqual(h.stopped,[])
+  const r=await h.post(); assert.equal(r.status,'deleted'); assert.deepEqual(r.targets,['parent','child','grandchild']); assert.deepEqual(await h.ids(),['fork','other']); assert.deepEqual(h.stopped,[])
+  assert.equal((await h.post()).status,'missing')
+})
+test('confirmation checks descendant work, cancellation has no side effects, stale confirmations fail',async t=>{
+  const h=await harness(t,{running:true}); assert.deepEqual(await h.post(),{status:'confirm',at:1})
+  assert.equal((await h.post('parent',{confirmedAt:2})).status,'changed'); assert.equal(h.rows.size,0); assert.deepEqual(h.stopped,[]); assert.equal((await h.ids()).length,5)
+  assert.equal((await h.post('parent',{confirmedAt:1})).status,'deleted'); assert.deepEqual(h.stopped,['parent','child','grandchild'])
+})
+test('resident sessions finish as not deleted; overlapping clicks do not queue; release never triggers a later delete',async t=>{
+  const h=await harness(t), entered=Promise.withResolvers(), check=h.ctx.waterfall
+  h.live.set('child',{header:headers[1]}); h.ctx.waterfall=async (...args)=>{entered.resolve();return check(...args)}
+  const first=h.post(); await entered.promise; assert.equal((await h.post('child')).status,'inProgress'); assert.equal((await h.post('other')).status,'deleted')
+  assert.equal((await first).status,'resident'); assert.deepEqual(h.forgotten,['other']); assert.equal(h.rows.size,0); h.live.clear(); await h.reload(); assert.equal((await h.ids()).length,4)
+  assert.equal((await h.post()).status,'deleted')
+})
+test('a real cross-process writer yields a retryable conflict without removing history or workspace entries', {timeout:20000},async t=>{
+  const h=await harness(t)
+  const script=`const {createRequire}=require('node:module');const req=createRequire(require('node:path').join(process.env.DSH_INSTALL_DIR,'package.json'));(async()=>{const {Context}=req('@deepseek-ai/cordis'),ctx=new Context();const provider=await ctx.plugin(req('@deepseek-ai/dsh-session-persistence-jsonl'),{root:process.argv[1],compression:'none'});let c;await ctx.plugin({inject:['sessionPersistence'],apply(v){c=v}});const handle=await c.sessionPersistence.open('parent','write');process.send('locked');process.on('message',async()=>{await handle.close();await provider.dispose();process.disconnect()})})().catch(e=>{console.error(e);process.exit(1)})`
+  const child=spawn(process.execPath,['-e',script,h.root],{stdio:['ignore','ignore','inherit','ipc']}); const exit=once(child,'exit')
   try {
-    const writer = await store.create(headers[0]); await writer.flush(); live.set('parent', {header: headers[0]})
-    for (const h of headers.slice(1)) { const w = await store.create(h); await w.flush(); await w.close() }
-    await apply(ctx); const accepted = await post(); assert.equal(accepted.status, 200)
-    assert.deepEqual((await accepted.json()).pending, ['parent']); assert.deepEqual(stopped, ['parent', 'child', 'grandchild'])
-    assert.deepEqual(await gate({agent:{session:live.get('parent')}}, () => 'allow'), {kind:'reject'})
-    await dispose(); await writer.close(); live.clear()
-    await b.close(); b = await backend(root, 'none'); store = b.store; await apply(ctx)
-    assert.equal(rows.size, 0); assert.deepEqual((await store.list()).map(s => s.header.id).sort(), ['fork','other']); await dispose()
-    await b.close(); b = { fiber: {} }
-    store = { list() { assert.fail('queried unsupported store') } }; await apply(ctx)
-    const status = await route(new Request('http://localhost/api/paidax-session-delete')); assert.equal((await status.json()).enabled, false)
-    assert.equal((await post()).status, 409)
-  } finally { await b.close?.(); assert.equal(await realpath(root), root); assert.equal(dirname(root), await realpath(tmpdir())); await rm(root, {recursive:true}) }
+    await Promise.race([once(child,'message'),exit.then(()=>{throw Error('writer exited before acquiring lock')})]); assert.equal((await h.post()).status,'occupied'); assert.deepEqual(h.forgotten,[]); assert.equal((await h.ids()).length,5)
+    child.send('release'); assert.equal((await exit)[0],0); assert.equal((await h.post()).status,'deleted')
+  } finally { if(child.exitCode===null && child.signalCode===null) child.kill(); await exit }
 })
