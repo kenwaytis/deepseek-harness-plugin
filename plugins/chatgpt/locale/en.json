@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "ChatGPT subscription",
-    "description": "Use a separate ChatGPT subscription provider and configure Fast mode, context budget, and reasoning level per model."
+    "description": "Sign in with ChatGPT, discover subscription models and provide the request channel. Model center manages selection and preferences, including session-scoped Fast.",
+    "title": "ChatGPT subscription"
   }
 }

@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "ChatGPT 订阅",
-    "description": "使用独立的 ChatGPT 订阅来源，并按模型设置 Fast 模式、上下文预算和推理档位。"
+    "description": "通过 ChatGPT 订阅登录、发现模型并提供请求渠道；模型偏好和选择界面由模型中心管理，支持会话独立 Fast。",
+    "title": "ChatGPT 订阅"
   }
 }

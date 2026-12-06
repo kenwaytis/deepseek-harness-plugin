@@ -100,7 +100,7 @@ test('account discovery and Responses stay subscription-only; Fast is an outboun
   await p.disconnect()
   assert.deepEqual(await p.adapter.listModels(route), [])
 })
-test('a pasted PNG survives alpha.3 attachment preparation and reaches the Responses payload', async (t) => {
+test('a pasted PNG survives rc.5 attachment preparation and reaches the Responses payload', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'chatgpt-image-'))
   t.after(() => rm(root, { recursive: true, force: true }))
   const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='
@@ -112,7 +112,7 @@ test('a pasted PNG survives alpha.3 attachment preparation and reaches the Respo
   const ctx = fakeContext()
   ctx.get = (name) => name === 'attachments' ? {
     readImageRequest: (ref, target, signal) => {
-      assert.equal(target.maxImageBytes, 786432)
+      assert.equal(target.maxBytes, 786432)
       return readRequestImageFile(root, { ref, data }, target, signal)
     },
     imageHostPath: () => undefined,
@@ -190,4 +190,33 @@ test('no subscription means no request even when OPENAI_API_KEY is present', asy
     }
   }, /ChatGPT/)
   await assert.rejects(p.discover())
+})
+
+test('prepared and direct concurrent requests capture session Fast independently; titles never inherit it', async (t) => {
+  const requests = []
+  const fast = new Map([['fast-session', true], ['slow-session', false]])
+  const p = subscription(fakeContext(), () => true, () => undefined,
+    async options => !options.purpose && fast.get(options.sessionId) === true)
+  p.build([row])
+  const prepared = await p.adapter.prepareCall(route, row.id)
+  t.mock.method(globalThis, 'fetch', async (input, init) => {
+    const body = await new Request(input, init).json()
+    requests.push(body)
+    await new Promise(resolve => setImmediate(resolve))
+    return response()
+  })
+  const request = (sessionId, text, purpose) => ({ provider: route, model: row.id, sessionId,
+    ...(purpose ? { purpose } : {}),
+    messages: [{ role: 'user', content: [{ type: 'text', text }] }], tools: [],
+  })
+  await Promise.all([
+    Array.fromAsync(prepared.stream(request('fast-session', 'fast'))),
+    Array.fromAsync(p.adapter.stream(request('slow-session', 'slow'))),
+    Array.fromAsync(prepared.stream(request('fast-session', 'title', 'session-title'))),
+  ])
+  const tier = text => requests.find(body => JSON.stringify(body.input).includes(`"${text}"`))?.service_tier
+  assert.equal(requests.length, 3)
+  assert.equal(tier('fast'), 'priority')
+  assert.equal(tier('slow'), undefined)
+  assert.equal(tier('title'), undefined)
 })

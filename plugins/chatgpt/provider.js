@@ -11,6 +11,7 @@ import {
 } from '@deepseek-ai/dsh-llm'
 import { PiAiAdapter } from '@deepseek-ai/dsh-llm-pi-ai'
 import { randomUUID } from 'node:crypto'
+import { AsyncLocalStorage } from 'node:async_hooks'
 
 import { capabilities } from './capabilities.js'
 export const route = 'paidax-chatgpt'
@@ -39,20 +40,44 @@ async function* classifySubscriptionErrors(stream) {
 }
 
 class SubscriptionAdapter extends PiAiAdapter {
+  constructor(config, requestContext, selectFast) {
+    super(config)
+    this.requestContext = requestContext
+    this.selectFast = selectFast
+  }
+
+  async *scoped(options, source) {
+    // Capture once, before adapter I/O. Concurrent streams never share Fast,
+    // and changing a switch cannot alter an already admitted request.
+    const enabled = await this.selectFast(options)
+    const iterator = source(options)[Symbol.asyncIterator]()
+    try {
+      while (true) {
+        const next = await this.requestContext.run(enabled, () => iterator.next())
+        if (next.done) return
+        yield next.value
+      }
+    } finally {
+      await this.requestContext.run(enabled, () => iterator.return?.())
+    }
+  }
+
   stream(options) {
-    return classifySubscriptionErrors(super.stream(options))
+    return classifySubscriptionErrors(this.scoped(options, value => super.stream(value)))
   }
 
   async prepareCall(...args) {
     const call = await super.prepareCall(...args)
     return {
       ...call,
-      stream: (options) => classifySubscriptionErrors(call.stream(options)),
+      stream: (options) => classifySubscriptionErrors(this.scoped(options, call.stream)),
     }
   }
 }
 
-export function subscription(ctx, fast, override = () => undefined) {
+export function subscription(ctx, fast, override = () => undefined,
+  selectFast = (options) => !options.purpose && fast(options.model)) {
+  const requestContext = new AsyncLocalStorage()
   const base = builtinProviders().find((p) => p.id === 'openai')
   if (!base?.auth.oauth) throw new Error('pi-ai does not provide ChatGPT OAuth')
   const credentials = {
@@ -94,7 +119,7 @@ export function subscription(ctx, fast, override = () => undefined) {
   }
   let profiles
   const wireOptions = (model, options) =>
-    fast(model.id)
+    requestContext.getStore() === true
       ? {
           ...options,
           onPayload: async (body, m) => ({
@@ -139,6 +164,7 @@ export function subscription(ctx, fast, override = () => undefined) {
           requestImageBudgetCount: 20,
           maxImageBytes: 1024 * 1024,
           requestImagePixelBudget: 2048 ** 2,
+          requestImageMaxBytes: 786432,
           retryPolicy: resolveRetryPolicy(undefined, `${route} retryPolicy`),
         },
       ],
@@ -163,7 +189,7 @@ export function subscription(ctx, fast, override = () => undefined) {
         (p) => ctx.get('fs')?.processPathFromHostPath(p),
         ref,
       ),
-  })
+  }, requestContext, selectFast)
   return {
     adapter,
     build,

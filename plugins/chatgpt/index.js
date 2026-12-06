@@ -38,9 +38,15 @@ export async function apply(ctx) {
     ctx,
     (id) => fast.get(id) === true,
     (id) => overrides.get(id),
+    async (options) => {
+      const manager = ctx.get('paidaxModelCenter')
+      if (manager) return manager.resolveFast(options)
+      return !options.purpose && fast.get(options.model) === true
+    },
   )
   provider.build(catalog.get('models') ?? [])
   const registration = ctx.llm.registerAdapter([route], provider.adapter)
+  let operations = Promise.resolve(), closing = false
   let attempt,
     notice = '',
     failure = '',
@@ -98,24 +104,41 @@ export async function apply(ctx) {
       })
   }
   ctx.effect(() => async () => {
-    const work = attempt?.work
+    closing = true
     attempt?.controller.abort()
-    await work
+    await operations
+    await attempt?.work
     await db.close()
   })
-  // Exact /api fetch routes are authenticated and owner-only, also on Electron's local transport.
-  ctx.connection.fetch.register({
-    path: '/api/paidax-chatgpt/account',
-    methods: ['POST'],
-    requestBody: 'buffered',
-    async fetch(req) {
-      const reply = (v, status = 200) =>
-        Response.json(v, { status, headers: { 'cache-control': 'no-store' } })
-      if (req.headers.get('content-type')?.split(';')[0] !== 'application/json')
-        return reply({ error: 'JSON required' }, 415)
-      try {
-        const data = await req.json()
-        switch (data?.action) {
+  // The channel owns authentication, discovery and capability execution. The
+  // model center calls this same operation; it never receives credential grants.
+  async function operate(data, signal = AbortSignal.timeout(30000)) {
+    const reply = (value, status = 200) => {
+      if (status !== 200) throw new Error(value.error)
+      return value
+    }
+    const req = { signal }
+    if (closing) throw Error('ChatGPT channel is unloading')
+    if (data?.action === 'state') return snapshot()
+    const work = operations.then(() => {
+      if (closing) throw Error('ChatGPT channel is unloading')
+      return perform(data, req, reply)
+    })
+    operations = work.catch(() => {})
+    return work
+  }
+  const snapshot = async () => ({
+    connected: await provider.connected(), busy: !!attempt, url: notice,
+    canPaste: !!answer, error: failure,
+    models: (catalog.get('models') ?? []).map((x) => ({
+      ...x, ...capabilities(x.id, overrides.get(x.id)).view,
+      fast: fast.get(x.id) === true,
+    })),
+  })
+  ctx.provide('paidaxChatgpt', { operate, defaultFast: id => fast.get(id) === true })
+  async function perform(data, req, reply) {
+    switch (data?.action) {
+
           case 'state':
             break
           case 'login':
@@ -186,29 +209,24 @@ export async function apply(ctx) {
             registration.replace([route])
             break
           }
-          case 'fast':
-            if (
-              typeof data.enabled !== 'boolean' ||
-              !catalog.get('models')?.some((x) => x.id === data.model)
-            )
-              return reply({ error: '未知的模型或设置' }, 400)
-            await fast.put(data.model, data.enabled)
-            break
+          // Legacy Fast records are read as defaults for migration, but the
+          // channel no longer offers a second global preference writer.
           default:
             return reply({ error: '未知操作' }, 400)
         }
-        return reply({
-          connected: await provider.connected(),
-          busy: !!attempt,
-          url: notice,
-          canPaste: !!answer,
-          error: failure,
-          models: (catalog.get('models') ?? []).map((x) => ({
-            ...x,
-            ...capabilities(x.id, overrides.get(x.id)).view,
-            fast: fast.get(x.id) === true,
-          })),
-        })
+    return snapshot()
+  }
+  // Exact routes are authenticated and owner-only, including Electron transport.
+  ctx.connection.fetch.register({
+    path: '/api/paidax-chatgpt/account', methods: ['POST'], requestBody: 'buffered',
+    async fetch(req) {
+      const reply = (v, status = 200) => Response.json(v, {
+        status, headers: { 'cache-control': 'no-store' },
+      })
+      if (req.headers.get('content-type')?.split(';')[0] !== 'application/json')
+        return reply({ error: 'JSON required' }, 415)
+      try {
+        return reply(await operate(await req.json(), req.signal))
       } catch {
         return reply({ error: '操作失败；请检查网络或重新登录订阅。' }, 400)
       }

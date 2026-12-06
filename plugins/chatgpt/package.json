@@ -1,7 +1,7 @@
 {
   "name": "@paidax/dsh-chatgpt",
-  "version": "0.2.5",
-  "description": "Independent ChatGPT subscription provider and per-model Fast mode",
+  "version": "0.3.0",
+  "description": "ChatGPT subscription channel with session-aware Fast transport",
   "type": "module",
   "main": "./index.js",
   "exports": {
@@ -9,24 +9,26 @@
     "./package.json": "./package.json",
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./client": "./client.js",
-    "./locale/*.json": "./locale/*.json"
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
   },
   "files": [
     "*.js",
     "openai-catalog.json",
     "cordis.patch.yml",
-    "locale/*.json"
+    "locale/*.json",
+    "README.md",
+    "icon.svg"
   ],
   "engines": {
     "node": "^24.22.3 || >=26.13.1",
-    "dsh": "0.2.3-alpha.3"
+    "dsh": "0.2.2-rc.5"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-llm": "0.2.3-alpha.3",
-    "@deepseek-ai/dsh-llm-pi-ai": "0.2.3-alpha.3",
-    "@deepseek-ai/dsh-credentials": "0.2.3-alpha.3",
-    "@deepseek-ai/dsh-client-ui-primitives": "0.2.3-alpha.3",
-    "@deepseek-ai/dsh-storage-domain": "0.2.3-alpha.3"
+    "@deepseek-ai/dsh-llm": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-llm-pi-ai": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-credentials": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-storage-domain": "0.2.2-rc.5"
   },
   "dsh": {
     "bundle": {
@@ -35,7 +37,7 @@
     "client": {
       "platform": "web",
       "inject": [
-        "@deepseek-ai/dsh-client-ui-primitives"
+        "@deepseek-ai/dsh-client-ui-settings"
       ]
     }
   },

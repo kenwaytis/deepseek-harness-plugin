@@ -7,9 +7,9 @@ import { chromium } from 'playwright'
 import { launchWebScaffold } from './scaffold.ts'
 import { openSettings, newEnglishPage } from './support.ts'
 
-it('loads alpha.3 bundles, preserves subscription settings and edits messages in a new branch', async () => {
+it('loads rc.5 model-center bundles, preserves subscription settings and edits messages in a new branch', async () => {
   const root = process.env.PAIDAX_PLUGIN_ROOT!
-  const packages = ['appearance', 'chatgpt', 'discuss', 'todo', 'reader', 'message-actions', 'paidax-agent', 'subagents', 'session-delete', 'session-phosphor', 'source-control'].map((n) => ({
+  const packages = ['appearance', 'chatgpt', 'model-center', 'discuss', 'todo', 'reader', 'message-actions', 'paidax-agent', 'subagents', 'session-delete', 'session-phosphor', 'source-control'].map((n) => ({
     dir: join(root, n),
     enabled: true,
   }))
@@ -126,14 +126,13 @@ it('loads alpha.3 bundles, preserves subscription settings and edits messages in
         .getByRole('dialog', { name: 'Settings', exact: true })
         .getByRole('button', { name: 'Models', exact: true })
         .click()
-      const login = page.getByRole('button', {
-          name: '使用 ChatGPT 登录',
-          exact: true,
-        }),
-        link = page.getByRole('link', { name: '打开 ChatGPT 登录页' })
+      await page.locator('.pmc-connections > summary').click()
+      const chatCard = page.locator('.pmc-channel').filter({ has: page.getByRole('heading', { name: 'ChatGPT subscription' }) })
+      const login = chatCard.getByRole('button', { name: 'Sign in', exact: true }),
+        link = chatCard.getByRole('link', { name: 'Open authorization page' })
       await login.click()
       await link.waitFor()
-      await page.getByRole('button', { name: '取消', exact: true }).click()
+      await chatCard.getByRole('button', { name: 'Cancel', exact: true }).click()
       await login.waitFor()
       await login.click()
       await link.waitFor()
@@ -146,7 +145,8 @@ it('loads alpha.3 bundles, preserves subscription settings and edits messages in
         state: url.searchParams.get('state')!,
       }).toString()
       expect((await original(callback)).status).toBe(200)
-      const fast = page.getByRole('switch', { name: 'GPT-6.2 Sol · Fast' })
+      await page.getByRole('button', { name: 'Model details GPT-6.2 Sol' }).click()
+      const fast = page.getByRole('switch', { name: 'Default Fast', exact: true })
       await fast.click()
       await expect.poll(() => fast.isChecked()).toBe(true)
       await expect
@@ -154,23 +154,18 @@ it('loads alpha.3 bundles, preserves subscription settings and edits messages in
         .toMatchObject([
           {
             id: 'gpt-6.2-sol',
-            fast: true,
+            fast: false, // legacy channel value is not the new model-center default
             contextWindow: 272000,
             efforts: ['low', 'medium', 'high', 'xhigh', 'max'],
           },
         ])
-      await page
-        .getByRole('button', { name: 'GPT-6.2 Sol', exact: true })
-        .click()
-      const budget = page.getByRole('spinbutton', {
-        name: 'GPT-6.2 Sol 上下文预算',
-      })
+      const budget = page.getByRole('spinbutton', { name: 'Context budget' })
       await budget.fill('1050000')
-      await budget.press('Enter')
+      await page.locator('.pmc-capabilities').getByRole('button', { name: 'Save', exact: true }).click()
       await expect
         .poll(async () => (await account('state')).models[0].contextWindow)
         .toBe(1050000)
-      const low = page.getByRole('button', { name: 'low', exact: true })
+      const low = page.locator('.pmc-capabilities').getByRole('button', { name: 'Low', exact: true })
       await low.click()
       await expect
         .poll(async () => (await account('state')).models[0].efforts)
@@ -214,7 +209,7 @@ it('loads alpha.3 bundles, preserves subscription settings and edits messages in
           models: [
             {
               id: 'gpt-6.2-sol',
-              fast: true,
+              fast: false,
               contextWindow: 1050000,
               efforts: ['medium', 'high', 'xhigh', 'max'],
             },
@@ -273,7 +268,7 @@ it('loads alpha.3 bundles, preserves subscription settings and edits messages in
       }
       await account('capability', { model: 'gpt-6.2-sol', field: 'reset' })
       expect((await account('state')).models[0]).toMatchObject({
-        fast: true,
+        fast: false,
         custom: false,
         contextWindow: 272000,
         efforts: ['low', 'medium', 'high', 'xhigh', 'max'],
@@ -286,9 +281,10 @@ it('loads alpha.3 bundles, preserves subscription settings and edits messages in
       await page.keyboard.press('Escape')
       await page.reload()
       await page.getByText(basename(cwd), { exact: true }).first().click()
-      await page.getByRole('button', { name: /^Select model/ }).click()
-      await page.getByRole('menuitem', { name: /^Model\b/ }).click()
-      await page.getByRole('menuitemradio', { name: 'GPT-6.2 Sol', exact: true }).click()
+      await page.locator('.pmc-pill').click()
+      if (await page.locator('.pmc-model-link').isVisible()) await page.locator('.pmc-model-link').click()
+      await page.locator('.pmc-choice').filter({ hasText: 'GPT-6.2 Sol' }).click()
+      await page.keyboard.press('Escape')
       const composer = page.locator('[data-composer-input][contenteditable=true]')
       await composer.fill('Message before fork')
       await composer.press('Enter')

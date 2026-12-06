@@ -1,0 +1,23 @@
+# Replace both official selection entry points so /model cannot change the
+# deployment default behind the model center's back. Removing this bundle
+# restores the original row through Loader composition.
+- id: ui-model-selection
+  disabled: true
+
+# The current shell enumerates raw settings entries, so shadowing an existing
+# models cell alone would leave duplicate navigation rows.
+- id: ui-settings-models
+  disabled: true
+
+# The Host title service remains intact: only its generation strategy changes.
+- id: session-title-llm
+  disabled: true
+
+- id: optional-session-title-all-prompts
+  disabled: true
+
+- insert:
+    - id: paidax-model-center
+      name: '@paidax/dsh-model-center'
+    - id: paidax-model-center-title
+      name: '@paidax/dsh-model-center/title'
