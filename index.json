@@ -374,6 +374,19 @@
       "author": "paidax",
       "versions": [
         {
+          "version": "0.3.1",
+          "publishTimestamp": 1796608390,
+          "engines": {
+            "dsh": "0.2.2-rc.5 || 0.2.3-alpha.3"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "01324498af3545dbd47c4e7a4721501d021c5c07",
+            "path": "plugins/chatgpt"
+          }
+        },
+        {
           "version": "0.3.0",
           "publishTimestamp": 1796566729,
           "engines": {
@@ -794,6 +807,19 @@
       },
       "author": "paidax",
       "versions": [
+        {
+          "version": "0.1.5",
+          "publishTimestamp": 1796608390,
+          "engines": {
+            "dsh": "0.2.2-rc.5 || 0.2.3-alpha.3"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "01324498af3545dbd47c4e7a4721501d021c5c07",
+            "path": "plugins/model-center"
+          }
+        },
         {
           "version": "0.1.4",
           "publishTimestamp": 1796571771,
