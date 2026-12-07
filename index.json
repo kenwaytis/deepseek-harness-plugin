@@ -9,17 +9,28 @@
     {
       "name": "@paidax/dsh-hero-openai",
       "title": {
-        "en": "OpenAI conversation hero",
-        "zh": "OpenAI 新对话标题",
-        "ja": "OpenAI 新規会話タイトル"
+        "en": "Grok conversation hero",
+        "zh": "Grok 新对话标题",
+        "ja": "Grok 新規会話タイトル"
       },
       "description": {
-        "en": "Show the monochrome OpenAI mark and Understand the Universe on the new conversation screen while keeping the original preview badge.",
-        "zh": "将新对话页标志和主文案替换为黑白 OpenAI 标志及 Understand the Universe，保留原有预览版徽章。",
-        "ja": "新規会話画面のマークと見出しをモノクロの OpenAI マークと Understand the Universe に変更し、元のプレビューバッジを残します。"
+        "en": "Show the monochrome Grok mark and Understand the Universe on the new conversation screen while keeping the original preview badge.",
+        "zh": "将新对话页标志和主文案替换为黑白 Grok 标志及 Understand the Universe，保留原有预览版徽章。",
+        "ja": "新規会話画面のマークと見出しをモノクロの Grok マークと Understand the Universe に変更し、元のプレビューバッジを残します。"
       },
       "author": "paidax",
       "versions": [
+        {
+          "version": "0.1.2",
+          "publishTimestamp": 1796660452,
+          "engines": { "dsh": "0.2.2-rc.5" },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "ae837f0d316ad1325961326c0e7a3c7ce69f0bda",
+            "path": "plugins/hero-openai"
+          }
+        },
         {
           "version": "0.1.1",
           "publishTimestamp": 1796660236,
