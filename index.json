@@ -467,6 +467,35 @@
       ]
     },
     {
+      "name": "@paidax/dsh-subscription-quota",
+      "title": {
+        "en": "Subscription quota",
+        "zh": "订阅额度",
+        "ja": "サブスクリプションの残量"
+      },
+      "description": {
+        "en": "See ChatGPT plan quota and reset times below the composer. Requires a separate browser authorization, not Codex CLI.",
+        "zh": "在聊天输入框下方查看 ChatGPT 套餐余量和重置时间。需单独在浏览器授权，无需安装 Codex CLI。",
+        "ja": "チャット入力欄の下で ChatGPT プランの残量とリセット時刻を確認できます。別途ブラウザー認証が必要です。Codex CLI は不要です。"
+      },
+      "author": "paidax",
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1796637073,
+          "engines": {
+            "dsh": "0.2.3-alpha.3"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "a4e4ee076e742c20a9600e411ad7f8c1a864c4c3",
+            "path": "plugins/subscription-quota"
+          }
+        }
+      ]
+    },
+    {
       "name": "@paidax/dsh-subagents",
       "title": {
         "en": "subagents",
