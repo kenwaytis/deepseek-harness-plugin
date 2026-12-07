@@ -33,7 +33,10 @@ test('hero uses the logo slot and leaves the host badge intact', async () => {
   assert.match(css, /\[data-paidax-openai-hero\] \{[^}]*gap: 10px/)
   assert.match(css, /span:first-child:not\(\[class\*="_previewBadge"\]\)/)
   assert.doesNotMatch(css, /_previewBadge\]\s*\{\s*display:\s*none/)
-  assert.equal(tree.children[1].children[0].type, 'svg')
+  const logo = tree.children[1].children[0]
+  assert.equal(logo.type, 'svg')
+  assert.equal(logo.props.fill, 'currentColor')
+  assert.match(logo.children[0].props.d, /^M9\.27 15\.29/)
   assert.equal(tree.children[1].children[1].children[0], 'Understand the Universe')
   ctx.disposeLocale(); ctx.slots.disposeSlot()
   assert.ok(cleaned && unregistered)
