@@ -6,19 +6,27 @@ window.__ModuleLoader__.load({
     const slot = 'settings.general.item'
     const dictionaries = {
       en: {
-        light: 'Light theme', dark: 'Dark theme', default: 'DSH default',
+        light: 'Light theme', dark: 'Dark theme', default: 'DSH default', tideLight: 'Light Tide Purple', tideDark: 'Deep Tide Purple',
         hint: 'Each palette applies whenever its appearance mode is active, including when following the system.',
         loading: 'Loading theme choices…', unavailable: 'Theme choices are unavailable.',
         readOnly: 'Theme choices are read-only.', saving: 'Saving…', failed: 'Could not save the theme choice. Try again.',
       },
+      ja: {
+        light: 'ライトテーマ', dark: 'ダークテーマ', default: 'DSH デフォルト', tideLight: '浅潮紫', tideDark: '深潮紫',
+        hint: '手動切り替え時もシステム設定に従う場合も、それぞれの配色を使用します。',
+        loading: 'テーマ設定を読み込み中…', unavailable: 'テーマ設定を利用できません。',
+        readOnly: 'テーマ設定は読み取り専用です。', saving: '保存中…', failed: 'テーマを保存できませんでした。再試行してください。',
+      },
       zh: {
-        light: '浅色主题', dark: '深色主题', default: 'DSH 默认',
+        light: '浅色主题', dark: '深色主题', default: 'DSH 默认', tideLight: '浅潮紫', tideDark: '深潮紫',
         hint: '手动切换或跟随系统时，都会使用对应的主题配色。',
         loading: '正在读取主题设置…', unavailable: '主题设置不可用。',
         readOnly: '主题设置为只读。', saving: '正在保存…', failed: '未能保存主题选择，请重试。',
       },
     }
 
+    // Tide Purple is independently composed from the Galaxy Nebula visual palette:
+    // https://github.com/whyihaveyou/dsh-themes/tree/main/skins/style-galaxy
     // Semantic colors adapted from herdr-paidax's claude-paper and tokyo-night.
     // Muted ink and a few accents are adjusted for contrast on DSH's raised surfaces.
     const palettes = {
@@ -97,8 +105,24 @@ window.__ModuleLoader__.load({
       }
     }
 
-    const lightTokens = tokens(palettes['claude-paper'], 'light')
-    const darkTokens = tokens(palettes['tokyo-night'], 'dark')
+    palettes['tide-purple-light'] = {
+      base: '#F4F3FB', chrome: '#EAE8F6', surface: '#F9F8FE', popover: '#FAF9FE',
+      raised: '#E6E2F5', hover: '#DCD7EE', selected: '#E0D6F8', border: '#C9C3E4', input: '#A99FCB',
+      ink: '#241F3D', muted: '#565178', dim: '#625D82', focus: '#5B45B8',
+      solid: '#5B45B8', solidHover: '#4A369F', onSolid: '#FFFFFF',
+      blue: '#245DAB', green: '#167653', yellow: '#805B0B', purple: '#6244A8',
+      red: '#AD3154', cyan: '#236C9F', comment: '#625D82',
+    }
+    palettes['tide-purple-dark'] = {
+      base: '#080816', chrome: '#0F0F24', surface: '#151532', popover: '#1C1C40',
+      raised: '#1C1C40', hover: '#25254A', selected: '#3A2D6E', border: '#3D396B', input: '#69639B',
+      ink: '#EEF0FF', muted: '#B8BADD', dim: '#A5A8D0', focus: '#A58CFF',
+      solid: '#A58CFF', solidHover: '#B8A5FF', onSolid: '#1B1440',
+      blue: '#8ACDFF', green: '#6DDEB5', yellow: '#E8C76C', purple: '#C8ADFF',
+      red: '#FF90A9', cyan: '#79D5EF', comment: '#A5A8D0',
+    }
+    const paletteTokens = Object.fromEntries(Object.entries(palettes).map(([id, palette]) =>
+      [id, tokens(palette, id === 'tokyo-night' || id === 'tide-purple-dark' ? 'dark' : 'light')]))
 
     function AppearancePalettes({ form, subscribe, getSnapshot, t }) {
       const snapshot = useSyncExternalStore(subscribe, getSnapshot)
@@ -128,14 +152,14 @@ window.__ModuleLoader__.load({
           .paidax-appearance-error { color: var(--dsw-alias-state-error-primary); }
           @media (pointer: coarse) { .paidax-appearance-select { font-size: 16px; } }
         `),
-        ...[['light', 'claude-paper', 'Claude Paper'], ['dark', 'tokyo-night', 'Tokyo Night']].map(([scheme, id, label]) =>
+        ...[['light', 'claude-paper', 'Claude Paper', 'tide-purple-light', 'tideLight'], ['dark', 'tokyo-night', 'Tokyo Night', 'tide-purple-dark', 'tideDark']].map(([scheme, id, label, tideId, tideLabel]) =>
           h('label', { className: 'paidax-appearance-row', key: scheme },
             t(scheme),
             h('select', {
               className: 'paidax-appearance-select', value: snapshot.value?.[scheme] ?? 'default',
               disabled: unavailable, 'aria-disabled': pending || undefined,
               onChange: (event) => { void save(scheme, event.currentTarget.value) },
-            }, h('option', { value: 'default' }, t('default')), h('option', { value: id }, label)),
+            }, h('option', { value: 'default' }, t('default')), h('option', { value: id }, label), h('option', { value: tideId }, t(tideLabel))),
           ),
         ),
         h('div', null,
@@ -158,13 +182,24 @@ window.__ModuleLoader__.load({
 
         ctx.effect(() => {
           let stop, lastLight, lastDark, queued = false, disposed = false
+          const style = document.createElement('style')
+          style.textContent = `
+            body[data-paidax-tide-purple] { background-image: radial-gradient(ellipse at 18% 22%, rgba(116, 92, 214, .08), transparent 42%), radial-gradient(ellipse at 78% 75%, rgba(116, 103, 206, .07), transparent 48%); background-size: 130% 130%; animation: paidax-tide-drift 36s ease-in-out infinite alternate; }
+            body[data-paidax-tide-purple]::before { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .12; background-image: radial-gradient(circle, #9c8bea 1px, transparent 2px), radial-gradient(circle, #7bb9ed 1px, transparent 2px); background-size: 237px 251px, 381px 329px; background-position: 29px 53px, 97px 22px; animation: paidax-tide-twinkle 5s ease-in-out infinite alternate; }
+            @keyframes paidax-tide-twinkle { from { opacity: .05; } to { opacity: .15; } }
+            @keyframes paidax-tide-drift { from { background-position: 0% 0%; } to { background-position: 100% 100%; } }
+            @media (prefers-reduced-motion: reduce) { body[data-paidax-tide-purple], body[data-paidax-tide-purple]::before { animation: none; } }
+          `
+          document.head.appendChild(style)
           function sync() {
             const { colorScheme } = ctx.theme.getTheme().active
             const snapshot = form.getSnapshot()
             const choices = snapshot.status === 'ready' ? snapshot.value : undefined
-            const light = choices?.light === 'claude-paper' ? lightTokens : undefined
-            const dark = choices?.dark === 'tokyo-night' ? darkTokens : undefined
+            const light = ['claude-paper', 'tide-purple-light'].includes(choices?.light) ? paletteTokens[choices.light] : undefined
+            const dark = ['tokyo-night', 'tide-purple-dark'].includes(choices?.dark) ? paletteTokens[choices.dark] : undefined
             const active = colorScheme === 'dark' ? dark : light
+            const tideActive = (colorScheme === 'dark' ? choices?.dark : choices?.light) === (colorScheme === 'dark' ? 'tide-purple-dark' : 'tide-purple-light')
+            document.body.toggleAttribute('data-paidax-tide-purple', tideActive)
             // When both palettes are custom the native switch needs no layer update.
             // For a native choice, remove our layer entirely to expose the original tokens.
             const nextLight = active && (light ?? active)
@@ -200,6 +235,8 @@ window.__ModuleLoader__.load({
             offForm()
             offTheme()
             stop?.()
+            document.body.removeAttribute('data-paidax-tide-purple')
+            style.remove()
           }
         })
       },

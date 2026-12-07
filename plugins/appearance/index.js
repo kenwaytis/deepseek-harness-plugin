@@ -4,8 +4,8 @@ import { defineTool } from '@deepseek-ai/dsh-tools'
 export const name = 'paidax-appearance'
 export const inject = ['settings']
 
-const light = ['default', 'claude-paper']
-const dark = ['default', 'tokyo-night']
+const light = ['default', 'claude-paper', 'tide-purple-light']
+const dark = ['default', 'tokyo-night', 'tide-purple-dark']
 export const Config = z.object({
   light: z.union(light).default('default').volatile(),
   dark: z.union(dark).default('default').volatile(),
