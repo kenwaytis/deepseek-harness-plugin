@@ -1,6 +1,6 @@
 # paidax 的 DeepSeek Harness 插件
 
-当前提供 13 个插件。每个插件的最新版均可在 DSH `0.2.2-rc.5`（Desktop 自带 Node `24.21.0`）和 `0.2.3-alpha.3` 安装，无需版本豁免。历史版本仍保留在发现页索引。含可选的 `paidax` 日常编码模式和原生 subagents 插件，没有共享总开关；每个包可单独安装和移除。
+当前提供 14 个插件。每个插件的最新版均可在 DSH `0.2.2-rc.5`（Desktop 自带 Node `24.21.0`）和 `0.2.3-alpha.3` 安装，无需版本豁免。历史版本仍保留在发现页索引。含可选的 `paidax` 日常编码模式和原生 subagents 插件，没有共享总开关；每个包可单独安装和移除。
 
 ## 从发现页安装
 
@@ -51,6 +51,13 @@ dsh plugin --profile desktop add --ignore-scripts "$PWD/artifacts/paidax-dsh-app
 | `@paidax/dsh-session-delete` | 永久删除 JSONL 会话及其委派的子代理历史。空闲时一键删除，有运行中任务时先确认；占用未释放则提示重试，不在后台补删。独立分叉不受影响。 |
 | `@paidax/dsh-session-phosphor` | 工作区会话运行时显示蓝青点阵，等待交互时显示琥珀色慢波，完成未读时显示绿色底色；只有宿主提供独立失败状态时（例如 alpha.3），失败未读才显示玫红底色。 |
 | `@paidax/dsh-source-control` | 在右侧栏打开「源代码管理」，查看当前会话所在 Git 工作树的差异、单个或批量暂存、提交和浏览历史。沿用会话沙箱权限。 |
+| `@paidax/dsh-discover-batch-update` | 在官方 **插件 → 发现** 顶部添加「一键更新所有插件」。检查全部已配置索引和已安装的 npm 插件，确认一次后依次更新；只更新已安装且有更新来源的插件，不安装新插件。需已启用「自定义插件索引」及其发现页。见下方说明。 |
+
+### 发现页批量更新（`@paidax/dsh-discover-batch-update`）
+
+仅在官方发现页顶部增加一个批量更新面板，即「插件 → 发现」的原有标签页，不新增标签页、不改动原页面内容。它按当前宿主版本检查所有已配置索引和已安装的 npm 插件，只更新**已安装**且来源匹配的插件：Git 来源须是同一仓库目录的更新提交，npm 来源须是未弃用的稳定版并可被当前 DSH 接受。确认一次后依次执行，单项失败会继续余下插件；结果无法确认时立即停止，避免重复提交。
+
+不再逐个确认，也不同于单项「更新」对话框：需要批准第三方构建脚本的插件会标记为失败，请在单项更新界面处理后重新检查。已安装版本、来源或更新方式在检查后变化时，该插件本次跳过。本增强插件如自身在列表中，会排在最后；更新它可能导致该面板重新加载。
 
 ### 原生 subagents（`@paidax/dsh-subagents`）
 
@@ -83,10 +90,10 @@ node --expose-internals tests/bundles-host.mjs
 npm run pack:plugins
 ```
 
-`tests/bundles-host.mjs` 将 13 个插件装配到独立的临时 Host，验证插件激活和本地 API，不启动 Web 监听，也不触碰日常 profile。浏览器渲染需另外验证。
+`tests/bundles-host.mjs` 将 14 个插件装配到独立的临时 Host，验证插件激活和本地 API，不启动 Web 监听，也不触碰日常 profile。浏览器渲染需另外验证。
 
 `npm run pack:plugins` 直接打包提交过的入口，不需要 Harness 工作树。只有修改模式源码才需要重建：`scripts/build-agent.js` 从版本匹配的 Harness 工作树（默认 `../deepseek-harness`，可设 `DSH_SOURCE`）编译复用的读窗口、权限和 diff 辅助代码；tgz 内含生成的 JS 和许可文件，安装端不依赖源码目录。修改模式源码后先在根目录运行 `node scripts/build-agent.js`，将生成的 `plugins/paidax-agent/lib/` 随源码一起提交。单独在 `plugins/paidax-agent/` 运行 `npm pack` 只打包已有构建产物，不重新编译。
 
-`tests/agent-desktop.mjs` 对已安装 tgz 的**临时 Desktop profile**运行离线集成测试。令 `DSH_HOME` 位于系统临时目录，设置独立 `DSH_AGENTS_HOME`，用 Desktop 附带的 CLI 给该 profile 安装 Agent 和 Todo tgz；若安装全部 13 个插件，运行测试时加 `--all-plugins`，同时检查 subagents 的委派工具是否生效。也可从 `web` 模板初始化独立 profile（`dsh --profile validation --from-default-profile web --dump-config`），安装到 `validation` 并设置 `PAIDAX_TEST_PROFILE=validation`。用 Desktop 附带的 Node 执行 `node --expose-internals tests/agent-desktop.mjs <打包运行时的 dsh 目录>`；设置 `DSH_PRIMARY_RUNTIME` 可覆盖有工作区依赖工具的环境，重启进程并加 `--resume` 可验证会话恢复。不要指向日常 profile。`tests/subagents-desktop.mjs --paidax` 另测真实派工、子工具白名单与停用恢复；`DSH_INSTALL_DIR` 指向运行时的 `@deepseek-ai/dsh` 包目录。
+`tests/agent-desktop.mjs` 对已安装 tgz 的**临时 Desktop profile**运行离线集成测试。令 `DSH_HOME` 位于系统临时目录，设置独立 `DSH_AGENTS_HOME`，用 Desktop 附带的 CLI 给该 profile 安装 Agent 和 Todo tgz；若安装全部 14 个插件，运行测试时加 `--all-plugins`，同时检查 subagents 的委派工具是否生效。也可从 `web` 模板初始化独立 profile（`dsh --profile validation --from-default-profile web --dump-config`），安装到 `validation` 并设置 `PAIDAX_TEST_PROFILE=validation`。用 Desktop 附带的 Node 执行 `node --expose-internals tests/agent-desktop.mjs <打包运行时的 dsh 目录>`；设置 `DSH_PRIMARY_RUNTIME` 可覆盖有工作区依赖工具的环境，重启进程并加 `--resume` 可验证会话恢复。不要指向日常 profile。`tests/subagents-desktop.mjs --paidax` 另测真实派工、子工具白名单与停用恢复；`DSH_INSTALL_DIR` 指向运行时的 `@deepseek-ai/dsh` 包目录。
 
-`tests/bundles.e2e.ts` 使用 Harness 的正式 Web 组合和 Chromium，需在**独立的测试 checkout** 中作为 `apps/web/tests/paidax-bundles.e2e.ts` 运行（相对 import 指向其测试脚手架）。通过 `PAIDAX_PLUGIN_ROOT` 指向包含全部 13 个插件的 `plugins/` 目录，可用 `PAIDAX_CHROMIUM` 指定 Chromium 可执行文件；运行 `vitest run --config vitest.web.config.ts apps/web/tests/paidax-bundles.e2e.ts`。测试模拟 OpenAI 的令牌交换、模型列表和 Responses 流；本地使用真实 OAuth 回环回调、Chromium、插件卸载/重载和 Agent 循环，并检查删除按钮、源代码管理侧栏和成功/失败未读配色。两次 `/discuss` 调用分别执行原生 `todo_write` 和跨轮 `todo_read`，不访问个人账号。登录会向 OpenAI 提供插件自己生成的稳定设备标识；不复用旧 Fork 的标识。
+`tests/bundles.e2e.ts` 使用 Harness 的正式 Web 组合和 Chromium，需在**独立的测试 checkout** 中作为 `apps/web/tests/paidax-bundles.e2e.ts` 运行（相对 import 指向其测试脚手架）。通过 `PAIDAX_PLUGIN_ROOT` 指向包含全部 14 个插件的 `plugins/` 目录，可用 `PAIDAX_CHROMIUM` 指定 Chromium 可执行文件；运行 `vitest run --config vitest.web.config.ts apps/web/tests/paidax-bundles.e2e.ts`。测试模拟 OpenAI 的令牌交换、模型列表和 Responses 流；本地使用真实 OAuth 回环回调、Chromium、插件卸载/重载和 Agent 循环，并检查删除按钮、源代码管理侧栏和成功/失败未读配色。两次 `/discuss` 调用分别执行原生 `todo_write` 和跨轮 `todo_read`，不访问个人账号。登录会向 OpenAI 提供插件自己生成的稳定设备标识；不复用旧 Fork 的标识。

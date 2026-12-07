@@ -1,0 +1,3 @@
+- insert:
+    - id: paidax-discover-batch-update
+      name: '@paidax/dsh-discover-batch-update'

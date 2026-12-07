@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Discover batch updates",
+    "description": "Adds Update all plugins to the official Custom plugin indexes Discover tab. Checks all configured indexes and installed npm plugins, then applies compatible updates in order after one confirmation."
+  }
+}
