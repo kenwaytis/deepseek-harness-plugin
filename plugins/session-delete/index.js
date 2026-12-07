@@ -20,8 +20,14 @@ export async function apply(ctx) {
   const store = ctx.sessionPersistence
   const fromHost = createRequire(process.env.DSH_INSTALL_DIR ? resolve(process.env.DSH_INSTALL_DIR, 'package.json') : import.meta.url)
   // Resolve from the running Host so the constructor matches its store instance.
-  const { JsonlSessionPersistence } = fromHost('@deepseek-ai/dsh-session-persistence-jsonl')
-  const enabled = store instanceof JsonlSessionPersistence
+  const { JsonlSessionPersistence, apply: applyJsonl } = fromHost('@deepseek-ai/dsh-session-persistence-jsonl')
+  const provider = ctx.fiber.committed?.sessionPersistence
+  // rc.5 does not export the class. Verify the retained implementation's
+  // identity and owning plugin, not a constructor name or a storage path.
+  const enabled = typeof JsonlSessionPersistence === 'function'
+    ? store instanceof JsonlSessionPersistence
+    : typeof store.identity === 'symbol' && provider?.value?.identity === store.identity &&
+      typeof applyJsonl === 'function' && provider.ctx.fiber.parent?.fiber.runtime?.callback === applyJsonl
   const inFlight = new Set(), lifetime = new AbortController(), jobs = new Set()
   if (enabled) {
     const db = await ctx.storageDomain.open(domain)

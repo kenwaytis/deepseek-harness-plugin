@@ -12,10 +12,9 @@ const root = resolve(
 )
 const fsTool = join(root, 'packages/fs/tool-fs')
 const require = createRequire(import.meta.url)
-if (
-  require(join(fsTool, 'package.json')).version !==
-  require(join(agent, 'package.json')).engines.dsh
-)
+// These compatibility alternatives are exact Host releases, not semver ranges.
+const supported = require(join(agent, 'package.json')).engines.dsh.split(' || ')
+if (!supported.includes(require(join(fsTool, 'package.json')).version))
   throw Error('DSH_SOURCE version mismatch')
 const hostRequire = createRequire(join(root, 'package.json'))
 const esbuild = createRequire(hostRequire.resolve('tsx/package.json'))(

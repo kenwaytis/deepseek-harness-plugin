@@ -1,6 +1,6 @@
 {
   "name": "@paidax/dsh-agent",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Paidax coding preset for DeepSeek Harness Desktop",
   "type": "module",
   "main": "./lib/index.js",
@@ -18,14 +18,14 @@
     "locale/*.json"
   ],
   "engines": {
-    "node": "^24.22.3 || >=26.13.1",
-    "dsh": "0.2.3-alpha.3"
+    "node": "^24.21.0 || >=26.13.1",
+    "dsh": "0.2.2-rc.5 || 0.2.3-alpha.3"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-fs": "0.2.3-alpha.3",
-    "@deepseek-ai/dsh-tools": "0.2.3-alpha.3",
-    "@deepseek-ai/dsh-sandbox": "0.2.3-alpha.3",
-    "@deepseek-ai/dsh-util-code-language": "0.2.3-alpha.3"
+    "@deepseek-ai/dsh-fs": "0.2.2-rc.5 || 0.2.3-alpha.3",
+    "@deepseek-ai/dsh-tools": "0.2.2-rc.5 || 0.2.3-alpha.3",
+    "@deepseek-ai/dsh-sandbox": "0.2.2-rc.5 || 0.2.3-alpha.3",
+    "@deepseek-ai/dsh-util-code-language": "0.2.2-rc.5 || 0.2.3-alpha.3"
   },
   "dsh": {
     "bundle": {

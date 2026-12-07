@@ -414,7 +414,7 @@ window.__ModuleLoader__.load({
           title: m ? `${m.name} · ${m.providerName}${efforts.length ? ` · ${effortText(visibleEffort,t)}` : ''}` : t('choose') },
           h('span', { className: 'pmc-name' }, m?.name ?? t('choose')), efforts.length > 0 && h('small', null, `· ${effortText(visibleEffort,t)}`), h('i', { className: 'pmc-arrow', 'aria-hidden': true })),
         // Same document layer as the host model menu; the native Team tooltip portals above it (z-index 1100).
-        open && placement && createPortal(h('div', { ref: pop, id: uid, role: 'dialog', 'aria-label': detail?.title ?? t('choose'), className: 'pmc pmc-pop',
+        open && placement && createPortal(h('div', { ref: pop, id: uid, role: 'dialog', 'aria-label': detail?.title ?? t('choose'), 'data-window-drag-exclude': '', className: 'pmc pmc-pop',
           'data-saving-effort': !!savingEffort, 'data-side': placement.side, style: { width: placement.width, left: placement.left,
             top: placement.top, bottom: placement.bottom, '--pmc-room': `${placement.room}px` }, onKeyDown: keyboard, tabIndex: -1 },
           detail ? h(Fragment, null,

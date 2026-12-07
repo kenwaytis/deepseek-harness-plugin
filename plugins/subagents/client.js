@@ -218,6 +218,7 @@ window.__ModuleLoader__.load({
         {
           ref,
           className: 'px-editor',
+          'data-window-drag-exclude': '',
           'aria-label': t(creating ? 'create' : 'edit'),
           onCancel: (e) => {
             e.preventDefault()

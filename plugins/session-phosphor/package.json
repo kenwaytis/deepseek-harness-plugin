@@ -1,6 +1,6 @@
 {
   "name": "@paidax/dsh-session-phosphor",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Phosphor status waves for workspace session rows",
   "type": "module",
   "exports": {
@@ -19,7 +19,7 @@
     "icon.svg"
   ],
   "engines": {
-    "dsh": "0.2.3-alpha.3"
+    "dsh": "0.2.2-rc.5 || 0.2.3-alpha.3"
   },
   "dsh": {
     "bundle": {

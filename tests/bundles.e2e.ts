@@ -9,7 +9,7 @@ import { openSettings, newEnglishPage } from './support.ts'
 
 it('loads alpha.3 model-center bundles, preserves subscription settings and edits messages in a new branch', async () => {
   const root = process.env.PAIDAX_PLUGIN_ROOT!
-  const packages = ['appearance', 'chatgpt', 'model-center', 'discuss', 'todo', 'reader', 'message-actions', 'paidax-agent', 'subagents', 'session-delete', 'session-phosphor', 'source-control'].map((n) => ({
+  const packages = ['appearance', 'chatgpt', 'model-center', 'subscription-quota', 'discuss', 'todo', 'reader', 'message-actions', 'paidax-agent', 'subagents', 'session-delete', 'session-phosphor', 'source-control'].map((n) => ({
     dir: join(root, n),
     enabled: true,
   }))
@@ -96,6 +96,7 @@ it('loads alpha.3 model-center bundles, preserves subscription settings and edit
       'paidax-http-reader',
     )
     expect(scaffold.ctx.tools.get('todo_read')?.name).toBe('todo_read')
+    expect(scaffold.ctx.tools.get('subscription_quota')?.name).toBe('subscription_quota')
     expect(await (await scaffold.hostFetch('/api/paidax-session-delete')).json()).toMatchObject({ enabled: true })
     const account = async (action: string, args: object = {}) => {
       const res = await scaffold.hostFetch('/api/paidax-chatgpt/account', {
@@ -291,6 +292,11 @@ it('loads alpha.3 model-center bundles, preserves subscription settings and edit
       await page.locator('.pmc-choice').filter({ hasText: 'GPT-6.2 Sol' }).click()
       await page.keyboard.press('Escape')
       const composer = page.locator('[data-composer-input][contenteditable=true]')
+      const quota = page.getByRole('button', { name: 'Plan quota', exact: true })
+      await quota.click()
+      await page.getByRole('dialog', { name: 'ChatGPT plan quota' }).getByRole('button', { name: 'Authorize quota access' }).waitFor()
+      await page.keyboard.press('Escape')
+      await page.getByRole('dialog', { name: 'ChatGPT plan quota' }).waitFor({ state: 'hidden' })
       await composer.fill('Message before fork')
       await composer.press('Enter')
       const actions = page.locator('.pma-row[data-user=true]').last()

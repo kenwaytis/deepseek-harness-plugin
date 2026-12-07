@@ -210,7 +210,7 @@ window.__ModuleLoader__.load({
         h('svg', { width: 14, height: 14, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.3, 'aria-hidden': true },
           h('path', { d: 'M2.5 11.5a5.5 5.5 0 1 1 11 0M8 10l2.4-2.4M2.5 11.5h11', strokeLinecap: 'round' })),
         h('span', null, summary)),
-        h('div', { id, className: 'psq-panel', ref: panel, popover: 'auto', role: 'dialog', 'aria-labelledby': `${id}-title`,
+        h('div', { id, className: 'psq-panel', ref: panel, popover: 'auto', role: 'dialog', 'aria-labelledby': `${id}-title`, 'data-window-drag-exclude': '',
           onToggle: event => setExpanded(event.currentTarget.matches(':popover-open')) },
         h('header', null, h('h2', { id: `${id}-title` }, t('title')),
           h('button', { type: 'button', className: 'psq-close', 'aria-label': t('close'), popoverTarget: id, popoverTargetAction: 'hide' }, '×')),

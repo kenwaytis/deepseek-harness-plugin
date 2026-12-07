@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Session phosphor",
-    "description": "Workspace sessions show blue-cyan dot waves while running and slower amber waves while waiting for input. Unread completions have a green background; unread failures have a rose background."
+    "description": "Workspace sessions show blue-cyan dot waves while running and slower amber waves while waiting for input. Unread completions have a green background. On hosts that distinguish failed sessions, unread failures have a rose background."
   }
 }
