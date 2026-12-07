@@ -230,13 +230,22 @@ window.__ModuleLoader__.load({
               background: linear-gradient(155deg, rgba(255,255,255,.13), rgba(255,255,255,.02) 48%), rgba(27,39,58,.88);
               box-shadow: inset 0 1px 0 rgba(255,255,255,.32), inset 0 0 0 1px rgba(223,237,255,.13), 0 10px 28px rgba(4,10,20,.24);
             }
-            body[data-paidax-liquid-glass] header:has(> [data-conversation-header-leading]) {
-              background: linear-gradient(155deg, rgba(255,255,255,.22), rgba(255,255,255,.04)), rgba(231,239,247,.82);
-              box-shadow: inset 0 1px rgba(255,255,255,.65);
+            /* The empty-session header is part of the canvas, not a separate
+               panel. In active sessions it needs an opaque backing and stacking
+               order: scrolled message layers must not paint through the tabs. */
+            body[data-paidax-liquid-glass] [data-phase='hero'] > [data-slot='conversation.header'] > header:has(> [data-conversation-header-leading]) {
+              background: transparent;
+              box-shadow: none;
             }
-            body[data-paidax-liquid-glass][data-ds-dark-theme] header:has(> [data-conversation-header-leading]) {
-              background: linear-gradient(155deg, rgba(255,255,255,.10), rgba(255,255,255,.01)), rgba(29,43,61,.86);
-              box-shadow: inset 0 1px rgba(255,255,255,.22);
+            body[data-paidax-liquid-glass] [data-phase]:not([data-phase='hero']) > [data-slot='conversation.header'] > header:has(> [data-conversation-header-leading]) {
+              position: relative;
+              z-index: 10;
+              background: #d6e5ef;
+              box-shadow: inset 0 -1px rgba(73,101,129,.12);
+            }
+            body[data-paidax-liquid-glass][data-ds-dark-theme] [data-phase]:not([data-phase='hero']) > [data-slot='conversation.header'] > header:has(> [data-conversation-header-leading]) {
+              background: #26384d;
+              box-shadow: inset 0 -1px rgba(215,233,255,.12);
             }
             /* Sidebar root is identified by its direct scroll-region child in
                the installed SidebarRoot; no layout, dragging or focus changes. */
@@ -266,7 +275,7 @@ window.__ModuleLoader__.load({
             }
             @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
               body[data-paidax-liquid-glass] [data-composer-card]::before { backdrop-filter: none; }
-              body[data-paidax-liquid-glass] [data-composer-card], body[data-paidax-liquid-glass] header:has(> [data-conversation-header-leading]) { background: var(--dsw-alias-bg-layer-1); }
+              body[data-paidax-liquid-glass] [data-composer-card], body[data-paidax-liquid-glass] [data-phase]:not([data-phase='hero']) > [data-slot='conversation.header'] > header:has(> [data-conversation-header-leading]) { background: var(--dsw-alias-bg-layer-1); }
             }
           `
           document.head.appendChild(style)
