@@ -14,12 +14,23 @@
         "ja": "Grok 新規会話タイトル"
       },
       "description": {
-        "en": "Show the monochrome Grok mark and Understand the Universe on the new conversation screen while keeping the original preview badge.",
-        "zh": "将新对话页标志和主文案替换为黑白 Grok 标志及 Understand the Universe，保留原有预览版徽章。",
-        "ja": "新規会話画面のマークと見出しをモノクロの Grok マークと Understand the Universe に変更し、元のプレビューバッジを残します。"
+        "en": "Show the monochrome Grok mark and Understand the Universe on the new conversation screen, hiding the original headline and preview badge.",
+        "zh": "在新对话页显示黑白 Grok 标志及 Understand the Universe，隐藏原主文案和预览版徽章。",
+        "ja": "新規会話画面にモノクロの Grok マークと Understand the Universe を表示し、元の見出しとプレビューバッジを非表示にします。"
       },
       "author": "paidax",
       "versions": [
+        {
+          "version": "0.1.3",
+          "publishTimestamp": 1796660718,
+          "engines": { "dsh": "0.2.2-rc.5" },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "5e8d740ae6d96f6017dbec0782921e604f77d0ba",
+            "path": "plugins/hero-openai"
+          }
+        },
         {
           "version": "0.1.2",
           "publishTimestamp": 1796660452,
