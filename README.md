@@ -15,7 +15,7 @@
 
 「发现」和「已安装插件」中的插件名称和简介都跟随 DSH 的应用语言，支持中文、英文和日语，无需单独设置。旧安装包需要更新后才有完整的三语文案。
 
-插件均可按需选装。subagents 在中文发现页中显示为「职位」，也可通过本地目录或 tgz 安装。Paidax 编码模式已包含预构建入口和第三方许可证；从发现页安装时不需要 Harness 源码。
+插件均可按需选装。在发现页搜索 `subagents` 即可找到插件，也可通过本地目录或 tgz 安装。Paidax 编码模式已包含预构建入口和第三方许可证；从发现页安装时不需要 Harness 源码。
 
 ## 打包、安装
 
@@ -53,7 +53,7 @@ dsh plugin --profile desktop add --ignore-scripts "$PWD/artifacts/paidax-dsh-app
 
 ### 原生 subagents（`@paidax/dsh-subagents`）
 
-从左侧固定入口打开配置页，点工牌或名单编辑，也可以新建。配置保存在当前 DSH profile，跨工作区共享。主模型用 `list_subagent_presets` 查看职责，用 `delegate_subagent(subagent, task)` 派工。任务作为用户消息发给原生 `spawn`；系统提示词、工具清单和模型设置由已保存的配置提供，不从派工参数读取。启用时，各主预设只能按职位派工：不再提供原生通用 spawn、fork 和工作流派发入口（含可选的 Ralph 循环），PTC 的 `run_code` 绑定同样受限。原有的子代理查看和通信工具不受影响。停用后恢复各预设原有工具，不会给 Paidax 增加通用子代理。
+从左侧的 **subagents** 入口打开配置页，点击卡片或列表项编辑已有的 subagent，也可以新建。每个 subagent 负责一类固定任务。配置保存在当前 DSH profile，跨工作区共享。主模型用 `list_subagent_presets` 查看职责，用 `delegate_subagent(subagent, task)` 派工。任务作为用户消息发给原生 `spawn`；系统提示词、工具清单和模型设置由已保存的配置提供，不从派工参数读取。启用时，各主预设只能向已配置的 subagent 委派任务：不再提供原生通用 spawn、fork 和工作流派发入口（含可选的 Ralph 循环），PTC 的 `run_code` 绑定同样受限。原有的子代理查看和通信工具不受影响。停用后恢复各预设原有工具，不会给 Paidax 增加通用子代理。
 
 首次使用时创建 `commit-log`（`bash`）和 `scout`（`glob`、`grep`、`read`）。有 ChatGPT 订阅时分别选 `gpt-6.2-sol` / `gpt-6-luna` 和 `high`，否则优先用已登录账号或已配置 API 的 `deepseek-flash` / `max`，两者都没有则跟随主模型。只初始化一次，不因账号变化改写配置。通用 `bash` 不是受限 Git 工具；禁止暂存、推送等是该预设的行为要求。
 
@@ -92,6 +92,6 @@ npm run pack:plugins
 
 `npm run pack:plugins` 直接打包提交过的入口，不需要 Harness 工作树。只有修改模式源码才需要重建：`scripts/build-agent.js` 从版本匹配的 Harness 工作树（默认 `../deepseek-harness`，可设 `DSH_SOURCE`）编译复用的读窗口、权限和 diff 辅助代码；tgz 内含生成的 JS 和许可文件，安装端不依赖源码目录。修改模式源码后先在根目录运行 `node scripts/build-agent.js`，将生成的 `plugins/paidax-agent/lib/` 随源码一起提交。单独在 `plugins/paidax-agent/` 运行 `npm pack` 只打包已有构建产物，不重新编译。
 
-`tests/agent-desktop.mjs` 对已安装 tgz 的**临时 Desktop profile**运行离线集成测试。令 `DSH_HOME` 位于系统临时目录，设置独立 `DSH_AGENTS_HOME`，用 Desktop 附带的 CLI 给该 profile 安装 Agent 和 Todo tgz；若安装全部 11 个插件，运行测试时加 `--all-plugins`，同时检查职位工具接管。也可从 `web` 模板初始化独立 profile（`dsh --profile validation --from-default-profile web --dump-config`），安装到 `validation` 并设置 `PAIDAX_TEST_PROFILE=validation`。用 Desktop 附带的 Node 执行 `node --expose-internals tests/agent-desktop.mjs <打包运行时的 dsh 目录>`；设置 `DSH_PRIMARY_RUNTIME` 可覆盖有工作区依赖工具的环境，重启进程并加 `--resume` 可验证会话恢复。不要指向日常 profile。`tests/subagents-desktop.mjs --paidax` 另测真实派工、子工具白名单与停用恢复；`DSH_INSTALL_DIR` 指向运行时的 `@deepseek-ai/dsh` 包目录。
+`tests/agent-desktop.mjs` 对已安装 tgz 的**临时 Desktop profile**运行离线集成测试。令 `DSH_HOME` 位于系统临时目录，设置独立 `DSH_AGENTS_HOME`，用 Desktop 附带的 CLI 给该 profile 安装 Agent 和 Todo tgz；若安装全部 11 个插件，运行测试时加 `--all-plugins`，同时检查 subagents 的委派工具是否生效。也可从 `web` 模板初始化独立 profile（`dsh --profile validation --from-default-profile web --dump-config`），安装到 `validation` 并设置 `PAIDAX_TEST_PROFILE=validation`。用 Desktop 附带的 Node 执行 `node --expose-internals tests/agent-desktop.mjs <打包运行时的 dsh 目录>`；设置 `DSH_PRIMARY_RUNTIME` 可覆盖有工作区依赖工具的环境，重启进程并加 `--resume` 可验证会话恢复。不要指向日常 profile。`tests/subagents-desktop.mjs --paidax` 另测真实派工、子工具白名单与停用恢复；`DSH_INSTALL_DIR` 指向运行时的 `@deepseek-ai/dsh` 包目录。
 
 `tests/bundles.e2e.ts` 使用 Harness 的正式 Web 组合和 Chromium，需在**独立的测试 checkout** 中作为 `apps/web/tests/paidax-bundles.e2e.ts` 运行（相对 import 指向其测试脚手架）。通过 `PAIDAX_PLUGIN_ROOT` 指向包含模型中心在内的 12 个插件的 `plugins/` 目录，可用 `PAIDAX_CHROMIUM` 指定 Chromium 可执行文件；运行 `vitest run --config vitest.web.config.ts apps/web/tests/paidax-bundles.e2e.ts`。测试模拟 OpenAI 的令牌交换、模型列表和 Responses 流；本地使用真实 OAuth 回环回调、Chromium、插件卸载/重载和 Agent 循环，并检查删除按钮、源代码管理侧栏和成功/失败未读配色。两次 `/discuss` 调用分别执行原生 `todo_write` 和跨轮 `todo_read`，不访问个人账号。登录会向 OpenAI 提供插件自己生成的稳定设备标识；不复用旧 Fork 的标识。

@@ -4,7 +4,7 @@ import { defineDomain, domainTable } from '@deepseek-ai/dsh-storage-domain'
 import {
   initialState,
   preset,
-  roleSchema,
+  subagentSchema,
   stateSchema,
   toolNames,
 } from './config.js'
@@ -23,7 +23,8 @@ export const inject = [
 ]
 const domain = defineDomain({
   name: 'paidax_subagents',
-  version: 1,
+  version: 2,
+  compatibleVersions: [1],
   tables: { config: domainTable(stateSchema) },
 })
 const textOutput = {
@@ -52,9 +53,9 @@ export async function apply(ctx) {
     for (const dispose of mounts.values()) await dispose()
     await db.close()
   })
-  async function mount(role) {
-    const definition = preset(role)
-    mounts.set(role.id, await ctx.agentPresets.register(definition))
+  async function mount(subagent) {
+    const definition = preset(subagent)
+    mounts.set(subagent.id, await ctx.agentPresets.register(definition))
   }
   async function unmount(id) {
     const dispose = mounts.get(id)
@@ -63,15 +64,15 @@ export async function apply(ctx) {
   }
   // Restore declarations at boot for native child-session restoration. On a new
   // profile defer account detection until first use, after provider registration.
-  for (const role of state?.roles ?? []) await mount(role)
+  for (const subagent of state?.subagents ?? []) await mount(subagent)
   async function ready() {
     if (state) return state
     const seeded = await initialState(ctx)
     try {
-      for (const r of seeded.roles) await mount(r)
+      for (const r of seeded.subagents) await mount(r)
       await table.put('profile', seeded)
     } catch (e) {
-      for (const r of seeded.roles) await unmount(r.id)
+      for (const r of seeded.subagents) await unmount(r.id)
       throw e
     }
     return (state = seeded)
@@ -86,7 +87,7 @@ export async function apply(ctx) {
       output: textOutput,
       execute: () =>
         serial(async () =>
-          (await ready()).roles
+          (await ready()).subagents
             .map((r) => `${r.id}: ${r.description}`)
             .join('\n'),
         ),
@@ -124,22 +125,22 @@ export async function apply(ctx) {
             )
           )
             throw Error('Only subagent and task may be supplied.')
-          const { subagent, task } = args
-          const role = (await ready()).roles.find((r) => r.id === subagent)
-          if (!role || !task.trim() || !agent)
+          const { subagent: id, task } = args
+          const subagent = (await ready()).subagents.find((r) => r.id === id)
+          if (!subagent || !task.trim() || !agent)
             throw Error(
               'A configured subagent, calling agent and non-empty task are required.',
             )
           signal.throwIfAborted()
           const { name } = await ctx.subagents.startActivation({
             provider: 'spawn',
-            agentPreset: preset(role).id,
+            agentPreset: preset(subagent).id,
             parent: agent,
             signal,
             delivery: 'parent',
             maxDepth: ctx.subagents.resolveMaxDepth(),
-            label: role.name,
-            ...(role.route ? { agentOptions: role.route } : {}),
+            label: subagent.name,
+            ...(subagent.route ? { agentOptions: subagent.route } : {}),
             prompt: [{ type: 'text', text: task }],
           })
           return { kind: 'activation', name }
@@ -150,29 +151,29 @@ export async function apply(ctx) {
     await ready()
     if (input.revision !== state.revision)
       throw Error('Configuration changed. Reopen the page and try again.')
-    const role = roleSchema.parse(input.role),
-      previous = state.roles.find((r) => r.id === role.id)
+    const subagent = subagentSchema.parse(input.subagent),
+      previous = state.subagents.find((r) => r.id === subagent.id)
     if (Boolean(previous) !== (input.action === 'update'))
       throw Error('Subagent id not available')
     if (
-      role.route &&
-      JSON.stringify(role.route) !== JSON.stringify(previous?.route)
+      subagent.route &&
+      JSON.stringify(subagent.route) !== JSON.stringify(previous?.route)
     )
-      await ctx.llm.resolveCallConfig(role.route, signal)
+      await ctx.llm.resolveCallConfig(subagent.route, signal)
     const next = {
       revision: state.revision + 1,
-      roles: previous
-        ? state.roles.map((r) => (r.id === role.id ? role : r))
-        : [...state.roles, role],
+      subagents: previous
+        ? state.subagents.map((r) => (r.id === subagent.id ? subagent : r))
+        : [...state.subagents, subagent],
     }
-    await unmount(role.id)
+    await unmount(subagent.id)
     try {
-      await mount(role)
-      const resolved = await ctx.agentPresets.resolve(preset(role).id)
+      await mount(subagent)
+      const resolved = await ctx.agentPresets.resolve(preset(subagent).id)
       if (resolved.broken) throw Error(resolved.broken)
       await table.put('profile', next)
     } catch (e) {
-      await unmount(role.id)
+      await unmount(subagent.id)
       if (previous) await mount(previous)
       throw e
     }

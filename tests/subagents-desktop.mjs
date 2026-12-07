@@ -61,7 +61,7 @@ try {
   }
   ctx.llm.registerAdapter(['test-offline'], new Offline())
   let state = await api('state')
-  assert(state.roles.some((r) => r.id === 'scout'))
+  assert(state.subagents.some((r) => r.id === 'scout'))
   const cwd = await mkdtemp(join(home, 'work-')),
     createAgent = async (preset) => (
       await ctx.agents.create({
@@ -116,7 +116,7 @@ try {
   async function checkBindings(expected) {
     const result = await call('run_code', {
       code: `console.log([${['subagent', 'subagent_fork', 'delegate_subagent'].map(n => `typeof tools.${n}`).join(',')}].join('/'))`,
-      description: 'Check role delegation bindings',
+      description: 'Check subagent delegation bindings',
     }, ptc)
     assert.equal(result.isError, false, JSON.stringify(result))
     assert.match(result.content[0].text, expected)
@@ -128,9 +128,9 @@ try {
     tools: ['bash'],
   })
   assert.equal(override.isError, true, 'callers cannot override the preset')
-  async function delegate(role, expected) {
+  async function delegate(subagent, expected) {
     const task = 'Probe ' + randomUUID(),
-      res = await call('delegate_subagent', { subagent: role.id, task })
+      res = await call('delegate_subagent', { subagent: subagent.id, task })
     assert.equal(res.isError, false, JSON.stringify(res))
     await ctx.subagents.waitForTreeWork(a)
     await a.whenIdle()
@@ -141,16 +141,16 @@ try {
     assert.deepEqual(req.tools.map((t) => t.name).sort(), expected.sort())
     assert(
       JSON.stringify(req.systemPrompt ?? req.system ?? req.messages).includes(
-        role.prompt.split(/\r?\n/)[0],
+        subagent.prompt.split(/\r?\n/)[0],
       ),
     )
     return req
   }
-  for (const role of state.roles.filter((r) =>
+  for (const subagent of state.subagents.filter((r) =>
     ['scout', 'commit-log'].includes(r.id),
   )) {
-    assert.equal(role.route, null)
-    await delegate(role, role.tools)
+    assert.equal(subagent.route, null)
+    await delegate(subagent, subagent.tools)
   }
   if (process.env.PAIDAX_WEB_TEST_ANCHOR) {
     const { chromium } = createRequire(process.env.PAIDAX_WEB_TEST_ANCHOR)(
@@ -173,7 +173,7 @@ try {
           console.error('Client:', m.text().slice(0, 360))
       })
       await page.goto(url)
-      await page.getByRole('button', { name: /^(职位|Roles)$/ }).click()
+      await page.getByRole('button', { name: 'subagents', exact: true }).click()
       const scout = page.locator('.px-card').filter({ hasText: '快速侦查员' })
       await scout.waitFor()
       await scout.click()
@@ -192,7 +192,7 @@ try {
         await page.locator('[data-slot="sidebar.workspaces"]').isVisible(),
         false,
       )
-      await page.locator('.px-roles header button').click()
+      await page.locator('.px-subagents header button').click()
       const d = page.locator('.px-editor')
       await d.locator('input:not([type=checkbox])').nth(0).fill('Browser probe')
       await d
@@ -224,7 +224,7 @@ try {
     }
   }
   state = await api('state')
-  const role = {
+  const subagent = {
     id: 'probe-' + randomUUID().slice(0, 8),
     name: 'Probe',
     description: 'Offline test',
@@ -232,19 +232,19 @@ try {
     prompt: 'SYSTEM_ONLY_MARKER',
     route: { provider: 'test-offline', model: 'explicit-probe' },
   }
-  state = await api('create', { revision: state.revision, role })
-  const req = await delegate(role, ['grep'])
+  state = await api('create', { revision: state.revision, subagent })
+  const req = await delegate(subagent, ['grep'])
   assert.equal(req.model, 'explicit-probe')
-  const grepOnly = await createAgent(`paidax-subagent-${role.id}`)
+  const grepOnly = await createAgent(`paidax-subagent-${subagent.id}`)
   const sibling = await call('glob', { pattern: '*' }, grepOnly)
   assert.equal(sibling.isError, true)
   assert.match(JSON.stringify(sibling), /UNKNOWN_TOOL|unknown tool/i)
-  role.tools = ['read']
-  role.prompt = 'UPDATED_SYSTEM_ONLY_MARKER'
-  await api('update', { revision: state.revision, role })
-  await delegate(role, ['read'])
+  subagent.tools = ['read']
+  subagent.prompt = 'UPDATED_SYSTEM_ONLY_MARKER'
+  await api('update', { revision: state.revision, subagent })
+  await delegate(subagent, ['read'])
   // Direct dispatch must enforce the same list as the model-facing schema.
-  const restricted = await createAgent(`paidax-subagent-${role.id}`)
+  const restricted = await createAgent(`paidax-subagent-${subagent.id}`)
   const denied = await call('list_subagent_presets', {}, restricted)
   assert.equal(denied.isError, true)
   assert.match(JSON.stringify(denied), /UNKNOWN_TOOL|unknown tool/i)
@@ -261,8 +261,8 @@ try {
   assert(ctx.tools.get(alias, custom))
   // Re-enable with the same live Agents: neither a new session nor a preset
   // rewrite should be necessary to reapply the restriction.
-  const rolesPlugin = createRequire(join(home, 'profiles', profileName, 'package.json'))('@paidax/dsh-subagents')
-  const reload = ctx.plugin(rolesPlugin)
+  const subagentsPlugin = createRequire(join(home, 'profiles', profileName, 'package.json'))('@paidax/dsh-subagents')
+  const reload = ctx.plugin(subagentsPlugin)
   await reload
   assert(ctx.tools.get('delegate_subagent', a))
   assert.equal(ctx.tools.get(alias, custom), undefined)

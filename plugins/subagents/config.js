@@ -17,7 +17,7 @@ const text = (max) =>
     .min(1)
     .max(max)
     .refine((s) => s.trim().length > 0)
-export const roleSchema = z.strictObject({
+export const subagentSchema = z.strictObject({
   id: z.string().regex(/^[a-z][a-z0-9-]{0,39}$/),
   name: text(80),
   description: text(500),
@@ -33,10 +33,16 @@ export const roleSchema = z.strictObject({
     })
     .nullable(),
 })
-export const stateSchema = z.object({
+const profileSchema = z.object({
   revision: z.number().int().nonnegative(),
-  roles: z.array(roleSchema),
+  subagents: z.array(subagentSchema),
 })
+// Decode v1 profiles on read; the next edit persists the new field name.
+export const stateSchema = z.preprocess((record) => {
+  if (record && typeof record === 'object' && !('subagents' in record) && 'roles' in record)
+    return { revision: record.revision, subagents: record.roles }
+  return record
+}, profileSchema)
 
 async function initialProvider(ctx) {
   const ids = new Set(ctx.llm.listProviders().map((p) => p.id))
@@ -73,7 +79,7 @@ export async function initialState(ctx) {
   const selected = await initialProvider(ctx)
   return {
     revision: 1,
-    roles: [
+    subagents: [
       [
         'commit-log',
         'commit log 专员',
@@ -107,19 +113,19 @@ export async function initialState(ctx) {
     })),
   }
 }
-export function preset(role) {
-  const has = (name) => role.tools.includes(name)
+export function preset(subagent) {
+  const has = (name) => subagent.tools.includes(name)
   const native = (id, config) => ({
     id,
     name: `@deepseek-ai/dsh-${id}`,
     config,
   })
   const plugins = [
-    native('persona', { prefix: role.prompt }),
+    native('persona', { prefix: subagent.prompt }),
     {
       id: 'allowed-tools',
       name: '@paidax/dsh-subagents/registry',
-      config: { tools: role.tools },
+      config: { tools: subagent.tools },
     },
   ]
   if (has('bash'))
@@ -140,9 +146,9 @@ export function preset(role) {
   }
   if (Object.values(fs).some(Boolean)) plugins.push(native('tool-fs', fs))
   return {
-    id: `paidax-subagent-${role.id}`,
-    name: role.name,
-    description: role.description,
+    id: `paidax-subagent-${subagent.id}`,
+    name: subagent.name,
+    description: subagent.description,
     plugins,
   }
 }

@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "职位",
-    "description": "所有主预设只向已配置的职位派工。可分别设置每个职位的提示词、模型和工具。"
+    "title": "subagents",
+    "description": "各主预设只向已配置的 subagent 委派任务。每个 subagent 都可以单独设置提示词、模型和工具。"
   }
 }

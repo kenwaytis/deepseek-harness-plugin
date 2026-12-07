@@ -11,9 +11,9 @@ window.__ModuleLoader__.load({
     const id = 'paidax-subagents'
     const dictionaries = {
       zh: {
-        title: '职位',
-        create: '新建职位',
-        edit: '配置职位',
+        title: 'subagents',
+        create: '新建 subagent',
+        edit: '配置 subagent',
         id: '标识',
         name: '名称',
         description: '派工描述',
@@ -32,12 +32,11 @@ window.__ModuleLoader__.load({
         readonly: '只读',
         select: '请选择',
         hint: '仅小写字母、数字及连字符，以字母开头',
-        count: '位',
       },
       en: {
-        title: 'Roles',
-        create: 'New role',
-        edit: 'Configure role',
+        title: 'subagents',
+        create: 'New subagent',
+        edit: 'Configure subagent',
         id: 'Identifier',
         name: 'Name',
         description: 'Delegation description',
@@ -56,12 +55,11 @@ window.__ModuleLoader__.load({
         readonly: 'Read only',
         select: 'Select…',
         hint: 'Lowercase letters, digits and hyphens; start with a letter',
-        count: 'roles',
       },
       ja: {
-        title: '役割',
-        create: '新しい役割',
-        edit: '役割の設定',
+        title: 'subagents',
+        create: 'subagent を作成',
+        edit: 'subagent を設定',
         id: '識別子',
         name: '名前',
         description: '委任の説明',
@@ -80,11 +78,10 @@ window.__ModuleLoader__.load({
         readonly: '読み取り専用',
         select: '選択…',
         hint: '英小文字で始まる英小文字、数字、ハイフン',
-        count: '件',
       },
     }
     const styles = `
-  .px-roles,.px-editor,.px-roster{color:var(--dsw-alias-label-primary);font:inherit}.px-roles{height:100%;overflow:auto;background:var(--dsw-alias-bg-base);padding-top:var(--dsh-frame-top-clearance,0px);box-sizing:border-box}.px-roles header,.px-editor header,.px-editor footer{display:flex;align-items:center;gap:12px}.px-roles header{border-bottom:1px solid var(--dsw-alias-border-l1);padding:11px 22px}.px-roles header small,.px-card p,.px-card footer,.px-roster small{color:var(--dsw-alias-label-secondary)}.px-roles header button,.px-editor footer{margin-inline-start:auto}.px-action,.px-field input,.px-field textarea,.px-field select{color:inherit;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l3);border-radius:7px;padding:6px 10px;font:inherit}.px-action{cursor:pointer}.px-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(178px,100%),1fr));gap:74px 22px;padding:74px clamp(14px,4%,48px) 32px;max-width:1350px}.px-card{position:relative;text-align:center;min-width:0;display:flex;align-items:center;flex-direction:column;gap:9px;background:var(--dsw-alias-bg-layer-1);color:inherit;border:1px solid var(--dsw-alias-border-l1);border-radius:16px;padding:22px 0 0;cursor:pointer;box-shadow:0 7px 18px color-mix(in srgb,var(--dsw-alias-label-primary) 5%,transparent)}.px-card:hover,.px-card:focus-visible{border-color:var(--badge)}.px-card:before{content:'';position:absolute;top:-51px;width:12px;height:55px;background:linear-gradient(transparent,var(--badge) 54%,var(--badge) 72%,#b8b6be 73%,#dfdce0 83%,var(--badge) 84%);border-radius:0 0 3px 3px}.px-card:after{content:'';position:absolute;top:4px;width:28px;height:5px;border-radius:8px;background:linear-gradient(#8d8e93,#cfced0)}.px-card p{font-size:12px;line-height:1.55;margin:0 16px 3px;text-align:start;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.px-card footer{margin-top:auto;box-sizing:border-box;width:100%;border-top:3px solid var(--badge);border-radius:0 0 15px 15px;background:color-mix(in srgb,var(--badge) 13%,transparent);padding:6px;font-size:11px;overflow-wrap:anywhere}.px-card small{font-size:10px;font-weight:normal;background:var(--dsw-alias-bg-layer-3);padding:2px 5px;border-radius:12px;margin-inline-start:4px}.px-face{display:block;border-radius:12%;max-width:100%;flex-shrink:0}.px-roster{display:grid;align-content:start;overflow:auto;max-height:64vh;width:100%;padding:6px 8px;box-sizing:border-box}.px-roster>small{padding:7px}.px-roster button{display:flex;gap:9px;align-items:center;text-align:start;min-width:0;border:0;border-radius:7px;background:transparent;color:inherit;padding:7px;cursor:pointer}.px-roster button:hover{background:var(--dsw-alias-interactive-bg-hover)}.px-roster button span,.px-roster button small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.px-editor{width:min(540px,92vw);max-height:86vh;box-sizing:border-box;border:1px solid var(--dsw-alias-border-l3);border-radius:16px;background:var(--dsw-alias-bg-layer-1);padding:20px;overflow:auto}.px-editor::backdrop{background:color-mix(in srgb,var(--dsw-alias-label-primary) 28%,transparent)}.px-editor form{display:grid;gap:12px}.px-field{display:grid;gap:4px;font-size:13px}.px-field textarea{resize:vertical;min-height:62px}.px-editor fieldset{display:flex;gap:8px 12px;flex-wrap:wrap;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;font-size:13px}.px-editor label input[type=checkbox]{margin-inline-end:4px}.px-error{color:var(--dsw-alias-state-error-primary);overflow-wrap:anywhere;padding:8px}.px-editor footer{gap:8px}.px-editor .px-save{background:var(--dsw-alias-button-info-fill);color:var(--dsw-alias-label-on-color)}
+  .px-subagents,.px-editor,.px-roster{color:var(--dsw-alias-label-primary);font:inherit}.px-subagents{height:100%;overflow:auto;background:var(--dsw-alias-bg-base);padding-top:var(--dsh-frame-top-clearance,0px);box-sizing:border-box}.px-subagents header,.px-editor header,.px-editor footer{display:flex;align-items:center;gap:12px}.px-subagents header{border-bottom:1px solid var(--dsw-alias-border-l1);padding:11px 22px}.px-subagents header small,.px-card p,.px-card footer,.px-roster small{color:var(--dsw-alias-label-secondary)}.px-subagents header button,.px-editor footer{margin-inline-start:auto}.px-action,.px-field input,.px-field textarea,.px-field select{color:inherit;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l3);border-radius:7px;padding:6px 10px;font:inherit}.px-action{cursor:pointer}.px-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(178px,100%),1fr));gap:74px 22px;padding:74px clamp(14px,4%,48px) 32px;max-width:1350px}.px-card{position:relative;text-align:center;min-width:0;display:flex;align-items:center;flex-direction:column;gap:9px;background:var(--dsw-alias-bg-layer-1);color:inherit;border:1px solid var(--dsw-alias-border-l1);border-radius:16px;padding:22px 0 0;cursor:pointer;box-shadow:0 7px 18px color-mix(in srgb,var(--dsw-alias-label-primary) 5%,transparent)}.px-card:hover,.px-card:focus-visible{border-color:var(--badge)}.px-card:before{content:'';position:absolute;top:-51px;width:12px;height:55px;background:linear-gradient(transparent,var(--badge) 54%,var(--badge) 72%,#b8b6be 73%,#dfdce0 83%,var(--badge) 84%);border-radius:0 0 3px 3px}.px-card:after{content:'';position:absolute;top:4px;width:28px;height:5px;border-radius:8px;background:linear-gradient(#8d8e93,#cfced0)}.px-card p{font-size:12px;line-height:1.55;margin:0 16px 3px;text-align:start;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.px-card footer{margin-top:auto;box-sizing:border-box;width:100%;border-top:3px solid var(--badge);border-radius:0 0 15px 15px;background:color-mix(in srgb,var(--badge) 13%,transparent);padding:6px;font-size:11px;overflow-wrap:anywhere}.px-card small{font-size:10px;font-weight:normal;background:var(--dsw-alias-bg-layer-3);padding:2px 5px;border-radius:12px;margin-inline-start:4px}.px-face{display:block;border-radius:12%;max-width:100%;flex-shrink:0}.px-roster{display:grid;align-content:start;overflow:auto;max-height:64vh;width:100%;padding:6px 8px;box-sizing:border-box}.px-roster>small{padding:7px}.px-roster button{display:flex;gap:9px;align-items:center;text-align:start;min-width:0;border:0;border-radius:7px;background:transparent;color:inherit;padding:7px;cursor:pointer}.px-roster button:hover{background:var(--dsw-alias-interactive-bg-hover)}.px-roster button span,.px-roster button small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.px-editor{width:min(540px,92vw);max-height:86vh;box-sizing:border-box;border:1px solid var(--dsw-alias-border-l3);border-radius:16px;background:var(--dsw-alias-bg-layer-1);padding:20px;overflow:auto}.px-editor::backdrop{background:color-mix(in srgb,var(--dsw-alias-label-primary) 28%,transparent)}.px-editor form{display:grid;gap:12px}.px-field{display:grid;gap:4px;font-size:13px}.px-field textarea{resize:vertical;min-height:62px}.px-editor fieldset{display:flex;gap:8px 12px;flex-wrap:wrap;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;font-size:13px}.px-editor label input[type=checkbox]{margin-inline-end:4px}.px-error{color:var(--dsw-alias-state-error-primary);overflow-wrap:anywhere;padding:8px}.px-editor footer{gap:8px}.px-editor .px-save{background:var(--dsw-alias-button-info-fill);color:var(--dsw-alias-label-on-color)}
   `
     // The workspace seat is single-owner. Keep it mounted (including its scroll
     // state); substitute the public sidebar footer contribution only on our page.
@@ -238,7 +235,7 @@ window.__ModuleLoader__.load({
                 save(
                   await api(creating ? 'create' : 'update', {
                     revision: base.revision,
-                    role: r,
+                    subagent: r,
                   }),
                 )
                 close()
@@ -415,13 +412,13 @@ window.__ModuleLoader__.load({
           }, [retry])
           return h(
             'section',
-            { className: 'px-roles' },
+            { className: 'px-subagents' },
             h('style', null, styles),
             h(
               'header',
               null,
               h('strong', null, t('title')),
-              data && h('small', null, `${data.roles.length} ${t('count')}`),
+              data && h('small', null, data.subagents.length),
               h(
                 'button',
                 {
@@ -453,7 +450,7 @@ window.__ModuleLoader__.load({
               h(
                 'div',
                 { className: 'px-grid' },
-                data.roles.map((r) =>
+                data.subagents.map((r) =>
                   h(
                     'button',
                     {
@@ -506,7 +503,7 @@ window.__ModuleLoader__.load({
                 { className: 'px-roster' },
                 h('style', null, sidebarStyles),
                 h('small', null, t('title')),
-                data?.roles.map((r) =>
+                data?.subagents.map((r) =>
                   h(
                     'button',
                     {
