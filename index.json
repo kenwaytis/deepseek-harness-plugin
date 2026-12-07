@@ -1110,6 +1110,35 @@
           }
         }
       ]
+    },
+    {
+      "name": "@paidax/dsh-discover-batch-update",
+      "title": {
+        "en": "Discover batch updates",
+        "zh": "发现页批量更新",
+        "ja": "プラグインの一括更新"
+      },
+      "description": {
+        "en": "Adds Update all plugins to the official Custom plugin indexes Discover tab. Checks all configured indexes and installed npm plugins, then applies compatible updates in order after one confirmation.",
+        "zh": "为官方「自定义插件索引」的发现页添加「一键更新所有插件」。检查全部已配置索引和已安装的 npm 插件，只更新已有兼容版本的插件；确认一次后依次执行。",
+        "ja": "公式の「カスタムプラグインインデックス」の発見タブに一括更新を追加します。設定済みの全インデックスとインストール済みの npm プラグインを確認し、一度の確認で互換性のある更新を順に適用します。"
+      },
+      "author": "paidax",
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1796643924,
+          "engines": {
+            "dsh": "0.2.2-rc.5 || 0.2.3-alpha.3"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "9989f0b669897f9de4d3c881a0995b15c0d92e9b",
+            "path": "plugins/discover-batch-update"
+          }
+        }
+      ]
     }
   ]
 }
