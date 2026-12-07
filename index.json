@@ -108,12 +108,25 @@
         "ja": "外観テーマ"
       },
       "description": {
-        "en": "Choose separate light and dark themes for the interface and code highlighting.",
-        "zh": "分别选择浅色和深色主题，同步调整界面与代码高亮。",
-        "ja": "ライトモードとダークモードのテーマを個別に選べます。画面とコードの配色が一緒に切り替わります。"
+        "en": "Choose separate light and dark themes, including animated Liquid Glass, for the interface and code highlighting.",
+        "zh": "分别选择浅色和深色主题，包含动态液态玻璃风格，并同步调整代码高亮。",
+        "ja": "ライトとダークのテーマを個別に選べます。動きのある液体ガラスを含み、画面とコードの配色が切り替わります。"
       },
       "author": "paidax",
       "versions": [
+        {
+          "version": "0.1.7",
+          "publishTimestamp": 1796657689,
+          "engines": {
+            "dsh": "0.2.2-rc.5 || 0.2.3-alpha.3"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "4ee01d0e64f098ceeb80ef8e3bc552847001fc50",
+            "path": "plugins/appearance"
+          }
+        },
         {
           "version": "0.1.6",
           "publishTimestamp": 1796656463,
