@@ -18,6 +18,8 @@ const deps = {
   '@deepseek-ai/dsh-credentials': 'packages/credentials/credentials',
   '@deepseek-ai/dsh-web-fetch-http': 'packages/web/web-fetch-http',
   '@deepseek-ai/dsh-storage-domain': 'packages/storage/storage-domain',
+  '@deepseek-ai/dsh-session-title': 'packages/session/session-title',
+  '@deepseek-ai/dsh-session-title-llm': 'packages/session/session-title-llm',
   '@deepseek-ai/dsh-session-persistence-jsonl': 'packages/session/session-persistence-jsonl',
   '@earendil-works/pi-ai':
     'packages/llm/llm-pi-ai/node_modules/@earendil-works/pi-ai',

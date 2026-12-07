@@ -88,6 +88,8 @@ test('register one models page, composer seat, official options child and shared
   assert.equal(page.options.id, 'models')
   const composer = h.registrations.find(r => r.options.name === 'conversation.input.model')
   assert.equal(composer.options.children['conversation.input.model.options'].scope, 'session')
+  assert.equal(composer.options.children['conversation.input.model.pane'].kind, 'keyed')
+  assert.equal(composer.options.children['conversation.input.model.pane'].scope, 'session')
   assert.equal(composer.options.inject('child').available, false)
   assert.equal(composer.options.inject('root').available, true)
   const bridge = h.registrations.find(r => r.options.id === 'paidax-model-center-settings-bridge')

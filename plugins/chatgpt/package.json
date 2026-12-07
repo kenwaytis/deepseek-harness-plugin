@@ -1,6 +1,6 @@
 {
   "name": "@paidax/dsh-chatgpt",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "ChatGPT subscription channel with session-aware Fast transport",
   "type": "module",
   "main": "./index.js",
@@ -22,13 +22,13 @@
   ],
   "engines": {
     "node": "^24.22.3 || >=26.13.1",
-    "dsh": "0.2.2-rc.5"
+    "dsh": "0.2.2-rc.5 || 0.2.3-alpha.3"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-llm": "0.2.2-rc.5",
-    "@deepseek-ai/dsh-llm-pi-ai": "0.2.2-rc.5",
-    "@deepseek-ai/dsh-credentials": "0.2.2-rc.5",
-    "@deepseek-ai/dsh-storage-domain": "0.2.2-rc.5"
+    "@deepseek-ai/dsh-llm": "0.2.2-rc.5 || 0.2.3-alpha.3",
+    "@deepseek-ai/dsh-llm-pi-ai": "0.2.2-rc.5 || 0.2.3-alpha.3",
+    "@deepseek-ai/dsh-credentials": "0.2.2-rc.5 || 0.2.3-alpha.3",
+    "@deepseek-ai/dsh-storage-domain": "0.2.2-rc.5 || 0.2.3-alpha.3"
   },
   "dsh": {
     "bundle": {

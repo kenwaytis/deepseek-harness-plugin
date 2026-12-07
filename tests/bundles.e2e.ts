@@ -7,7 +7,7 @@ import { chromium } from 'playwright'
 import { launchWebScaffold } from './scaffold.ts'
 import { openSettings, newEnglishPage } from './support.ts'
 
-it('loads rc.5 model-center bundles, preserves subscription settings and edits messages in a new branch', async () => {
+it('loads alpha.3 model-center bundles, preserves subscription settings and edits messages in a new branch', async () => {
   const root = process.env.PAIDAX_PLUGIN_ROOT!
   const packages = ['appearance', 'chatgpt', 'model-center', 'discuss', 'todo', 'reader', 'message-actions', 'paidax-agent', 'subagents', 'session-delete', 'session-phosphor', 'source-control'].map((n) => ({
     dir: join(root, n),
@@ -282,7 +282,12 @@ it('loads rc.5 model-center bundles, preserves subscription settings and edits m
       await page.reload()
       await page.getByText(basename(cwd), { exact: true }).first().click()
       await page.locator('.pmc-pill').click()
-      if (await page.locator('.pmc-model-link').isVisible()) await page.locator('.pmc-model-link').click()
+      const teamEntry = page.locator('.pmc-pop [data-model-menu-pane="agent-team"]')
+      await teamEntry.click()
+      await page.locator('.pmc-pop').getByRole('switch').waitFor()
+      await page.keyboard.press('Escape')
+      await expect.poll(() => teamEntry.evaluate(el => el === document.activeElement)).toBe(true)
+      if (await page.locator('.pmc-model-link').getAttribute('aria-expanded') !== 'true') await page.locator('.pmc-model-link').click()
       await page.locator('.pmc-choice').filter({ hasText: 'GPT-6.2 Sol' }).click()
       await page.keyboard.press('Escape')
       const composer = page.locator('[data-composer-input][contenteditable=true]')

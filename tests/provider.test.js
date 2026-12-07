@@ -4,6 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
+import attachmentPackage from '@deepseek-ai/dsh-attachment-local/package.json' with { type: 'json' }
 import { readRequestImageFile } from '@deepseek-ai/dsh-attachment-local'
 import { subscription, route } from '../plugins/chatgpt/provider.js'
 const row = { id: 'gpt-4.1', name: 'Account GPT' }
@@ -100,7 +101,7 @@ test('account discovery and Responses stay subscription-only; Fast is an outboun
   await p.disconnect()
   assert.deepEqual(await p.adapter.listModels(route), [])
 })
-test('a pasted PNG survives rc.5 attachment preparation and reaches the Responses payload', async (t) => {
+test('a pasted PNG respects the installed attachment byte budget and reaches the Responses payload', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'chatgpt-image-'))
   t.after(() => rm(root, { recursive: true, force: true }))
   const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='
@@ -112,8 +113,13 @@ test('a pasted PNG survives rc.5 attachment preparation and reaches the Response
   const ctx = fakeContext()
   ctx.get = (name) => name === 'attachments' ? {
     readImageRequest: (ref, target, signal) => {
-      assert.equal(target.maxBytes, 786432)
-      return readRequestImageFile(root, { ref, data }, target, signal)
+      if (attachmentPackage.version === '0.2.2-rc.5') {
+        assert.equal(target.maxBytes, 786432)
+        return readRequestImageFile(root, { ref, data }, target, signal)
+      }
+      assert.equal(target.maxImageBytes, 786432)
+      assert.equal(target.imageTargetBytes, target.maxImageBytes)
+      return readRequestImageFile(root, { ref, data }, target, { minShrinkFactor: 1.1, byteHeadroom: 0.95 }, signal)
     },
     imageHostPath: () => undefined,
   } : undefined
