@@ -7,6 +7,33 @@
   },
   "plugins": [
     {
+      "name": "@paidax/dsh-hero-openai",
+      "title": {
+        "en": "OpenAI conversation hero",
+        "zh": "OpenAI 新对话标题",
+        "ja": "OpenAI 新規会話タイトル"
+      },
+      "description": {
+        "en": "Show the monochrome OpenAI mark and Understand the Universe on the new conversation screen while keeping the original preview badge.",
+        "zh": "将新对话页标志和主文案替换为黑白 OpenAI 标志及 Understand the Universe，保留原有预览版徽章。",
+        "ja": "新規会話画面のマークと見出しをモノクロの OpenAI マークと Understand the Universe に変更し、元のプレビューバッジを残します。"
+      },
+      "author": "paidax",
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1796659775,
+          "engines": { "dsh": "0.2.2-rc.5" },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "44c8426aca92db472d4dd2a284db48ac29548f53",
+            "path": "plugins/hero-openai"
+          }
+        }
+      ]
+    },
+    {
       "name": "@paidax/dsh-agent",
       "title": {
         "en": "Paidax coding mode",
