@@ -40,6 +40,11 @@ test('liquid glass removes the opaque sticky composer strip without changing its
   assert.ok(client.includes('body[data-paidax-liquid-glass] [data-composer-card]'))
 })
 
+test('liquid glass sidebar uses the caption fill without an artificial edge', () => {
+  assert.match(client, /body\[data-paidax-liquid-glass\] div:has\(> div > \[data-sidebar-scrollport\]\) \{\s*background-image: none;\s*box-shadow: none;/)
+  assert.doesNotMatch(client, /box-shadow: inset -1px 0 rgba\(255,255,255/)
+})
+
 test('tide palette is selectable, scoped and cleaned up with reduced-motion support', () => {
   for (const part of ['tide-purple-light', 'tide-purple-dark', '浅潮紫', '深潮紫',
     'prefers-reduced-motion: reduce', "removeAttribute('data-paidax-tide-purple')", 'style.remove()']) {

@@ -251,15 +251,13 @@ window.__ModuleLoader__.load({
             body[data-paidax-liquid-glass] [data-phase='active'] [data-conversation-scroll] > [data-composer-seat] {
               background: transparent;
             }
-            /* Sidebar root is identified by its direct scroll-region child in
-               the installed SidebarRoot; no layout, dragging or focus changes. */
+            /* The Windows caption and sidebar both use the sidebar token.
+               Keep the sidebar root the same solid fill as that caption: the
+               previous extra gradient and inset edge caused a seam at the top
+               and a bright line beside the main panel's rounded corner. */
             body[data-paidax-liquid-glass] div:has(> div > [data-sidebar-scrollport]) {
-              background-image: linear-gradient(155deg, rgba(255,255,255,.24), transparent 52%), radial-gradient(ellipse at 5% 5%, rgba(128,169,202,.2), transparent 58%);
-              box-shadow: inset -1px 0 rgba(255,255,255,.28);
-            }
-            body[data-paidax-liquid-glass][data-ds-dark-theme] div:has(> div > [data-sidebar-scrollport]) {
-              background-image: linear-gradient(155deg, rgba(255,255,255,.08), transparent 52%), radial-gradient(ellipse at 5% 5%, rgba(125,167,222,.15), transparent 58%);
-              box-shadow: inset -1px 0 rgba(255,255,255,.12);
+              background-image: none;
+              box-shadow: none;
             }
             body[data-paidax-liquid-glass] [role="dialog"]:not([data-shortcut-modal]) {
               box-shadow: inset 0 1px rgba(255,255,255,.45), 0 18px 50px rgba(7,17,31,.22);
