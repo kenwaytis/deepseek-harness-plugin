@@ -469,17 +469,43 @@
     {
       "name": "@paidax/dsh-subagents",
       "title": {
-        "en": "Roles",
-        "zh": "职位",
-        "ja": "役割"
+        "en": "subagents",
+        "zh": "subagents",
+        "ja": "subagents"
       },
       "description": {
-        "en": "Delegate only to configured roles across agent presets. Choose each role’s prompt, model and tools.",
-        "zh": "所有主预设只向已配置的职位派工。可分别设置每个职位的提示词、模型和工具。",
-        "ja": "すべてのプリセットで、設定した役割にのみタスクを委任します。役割ごとに指示、モデル、ツールを選べます。"
+        "en": "Delegate tasks only to configured subagents, each with its own prompt, model and tools.",
+        "zh": "各主预设只向已配置的 subagent 委派任务。每个 subagent 都可以单独设置提示词、模型和工具。",
+        "ja": "どのメインプリセットでも、設定済みの subagent にのみタスクを委任します。subagent ごとにプロンプト、モデル、ツールを設定できます。"
       },
       "author": "paidax",
       "versions": [
+        {
+          "version": "0.2.4",
+          "publishTimestamp": 1796612261,
+          "engines": {
+            "dsh": "0.2.3-alpha.3"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "434251892ad51a3542f3228aa4d9d73048762b80",
+            "path": "plugins/subagents"
+          }
+        },
+        {
+          "version": "0.2.3",
+          "publishTimestamp": 1796612261,
+          "engines": {
+            "dsh": "0.2.2-rc.5"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "04f6c835a1ffe2a2b9e995483c5a81d34d181ae6",
+            "path": "plugins/subagents"
+          }
+        },
         {
           "version": "0.2.2",
           "publishTimestamp": 1796556081,
