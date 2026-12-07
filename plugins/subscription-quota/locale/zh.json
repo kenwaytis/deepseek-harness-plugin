@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "订阅额度",
+    "description": "在聊天输入框下方查看 ChatGPT 套餐余量和重置时间。需单独在浏览器授权，无需安装 Codex CLI。"
+  }
+}

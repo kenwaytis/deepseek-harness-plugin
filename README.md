@@ -1,6 +1,6 @@
 # paidax 的 DeepSeek Harness 插件
 
-当前提供 12 个插件（Node `^24.22.3 || >=26.13.1`）。模型中心 `0.1.5` 和 ChatGPT `0.3.1` 的同一个安装包同时支持 DSH `0.2.2-rc.5` 和 `0.2.3-alpha.3`；其余 10 个插件通过索引为两版 DSH 提供各自匹配的安装包。安装时以发现页和包内 `engines.dsh` 为准，不添加版本豁免。含可选的 `paidax` 日常编码模式和原生 subagents 插件。没有共享总开关。每个包可单独安装和移除。
+当前提供 13 个插件（Node `^24.22.3 || >=26.13.1`）。订阅额度首版仅支持 DSH `0.2.3-alpha.3`。模型中心 `0.1.5` 和 ChatGPT `0.3.1` 的同一个安装包同时支持 DSH `0.2.2-rc.5` 和 `0.2.3-alpha.3`；其余 10 个插件通过索引为两版 DSH 提供各自匹配的安装包。安装时以发现页和包内 `engines.dsh` 为准，不添加版本豁免。含可选的 `paidax` 日常编码模式和原生 subagents 插件。没有共享总开关。每个包可单独安装和移除。
 
 ## 从发现页安装
 
@@ -45,6 +45,7 @@ dsh plugin --profile desktop add --ignore-scripts "$PWD/artifacts/paidax-dsh-app
 | `@paidax/dsh-appearance` | **设置 → 通用设置 → 外观**下方分别设置「浅色主题」和「深色主题」。安装后两项都保留 DSH 默认；可分别选择 Claude Paper、Tokyo Night。手动切换和「跟随系统」都应用对应配色。界面和代码高亮一起换色，不替换终端 ANSI 色板。停用插件会恢复原生配色，不改变原生外观选择。 |
 | `@paidax/dsh-reader` | 安装后到网页访问设置，将**抓取**提供方切换为 **HTTP → Jina Reader (404/504)**，搜索选择不动。先由 Harness 的 HTTP 抓取器读取 URL，只有 HTTP 404/504 才尝试匿名 Reader。结果注明回退来源；不转交认证头、片段、带查询参数的地址、内网/本地地址或非默认端口。取消、鉴权错误和策略拒绝不转发；Reader 本身失败不触发更多回退。卸载前把抓取提供方切回 HTTP。 |
 | `@paidax/dsh-chatgpt` | `0.3.1` 专注 ChatGPT 订阅登录、模型发现和请求渠道。配合模型中心管理模型偏好、上下文与 Fast；无模型中心时保留紧凑账号卡片。原生 `openai` 仍用于 API key，Fast 不保证获准优先处理。见 [渠道说明](plugins/chatgpt/README.md)。 |
+| `@paidax/dsh-subscription-quota` | 在聊天输入框下方打开「订阅额度」，查看 ChatGPT 套餐余量和重置时间。需单独在浏览器授权，不需要 Codex CLI，不改变现有聊天渠道。见 [订阅额度说明](plugins/subscription-quota/README.md)。 |
 | `@paidax/dsh-model-center` | **设置 → 模型**统一管理默认对话、标题模型、收藏/隐藏/排序及每模型默认强度/Fast。聊天胶囊先打开强度滑杆，再从模型名称进入列表；保留原生团队协作，Fast 按会话隔离。兼容范围与首版限制见 [模型中心说明](plugins/model-center/README.md)。 |
 | `@paidax/dsh-message-actions` | 在消息下编辑、分支，或删除最后一轮。操作创建新会话，保留原会话。 |
 | `@paidax/dsh-session-delete` | 永久删除 JSONL 会话及其委派的子代理历史。空闲时一键删除，有运行中任务时先确认；占用未释放则提示重试，不在后台补删。独立分叉不受影响。 |
