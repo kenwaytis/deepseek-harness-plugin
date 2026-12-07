@@ -230,22 +230,18 @@ window.__ModuleLoader__.load({
               background: linear-gradient(155deg, rgba(255,255,255,.13), rgba(255,255,255,.02) 48%), rgba(27,39,58,.88);
               box-shadow: inset 0 1px 0 rgba(255,255,255,.32), inset 0 0 0 1px rgba(223,237,255,.13), 0 10px 28px rgba(4,10,20,.24);
             }
-            /* The empty-session header is part of the canvas, not a separate
-               panel. In active sessions it needs an opaque backing and stacking
-               order: scrolled message layers must not paint through the tabs. */
-            body[data-paidax-liquid-glass] [data-phase='hero'] > [data-slot='conversation.header'] > header:has(> [data-conversation-header-leading]) {
-              background: transparent;
-              box-shadow: none;
-            }
-            body[data-paidax-liquid-glass] [data-phase]:not([data-phase='hero']) > [data-slot='conversation.header'] > header:has(> [data-conversation-header-leading]) {
+            /* One canvas across the header and content. Clip the conversation
+               region at its own edge rather than hiding overflow with a second
+               coloured header, so the animated background remains continuous. */
+            body[data-paidax-liquid-glass] [data-phase] > [data-slot='conversation.header'] > header:has(> [data-conversation-header-leading]) {
               position: relative;
               z-index: 10;
-              background: #d6e5ef;
-              box-shadow: inset 0 -1px rgba(73,101,129,.12);
+              background: transparent;
+              border-bottom: 0;
+              box-shadow: none;
             }
-            body[data-paidax-liquid-glass][data-ds-dark-theme] [data-phase]:not([data-phase='hero']) > [data-slot='conversation.header'] > header:has(> [data-conversation-header-leading]) {
-              background: #26384d;
-              box-shadow: inset 0 -1px rgba(215,233,255,.12);
+            body[data-paidax-liquid-glass] [data-phase] > [data-conversation-content] {
+              overflow: clip;
             }
             /* Sidebar root is identified by its direct scroll-region child in
                the installed SidebarRoot; no layout, dragging or focus changes. */
@@ -275,7 +271,7 @@ window.__ModuleLoader__.load({
             }
             @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
               body[data-paidax-liquid-glass] [data-composer-card]::before { backdrop-filter: none; }
-              body[data-paidax-liquid-glass] [data-composer-card], body[data-paidax-liquid-glass] [data-phase]:not([data-phase='hero']) > [data-slot='conversation.header'] > header:has(> [data-conversation-header-leading]) { background: var(--dsw-alias-bg-layer-1); }
+              body[data-paidax-liquid-glass] [data-composer-card] { background: var(--dsw-alias-bg-layer-1); }
             }
           `
           document.head.appendChild(style)

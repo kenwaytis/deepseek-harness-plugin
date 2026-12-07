@@ -28,13 +28,11 @@ test('liquid glass is selectable, scoped, and has motion and transparency fallba
   }
 })
 
-test('liquid glass keeps the hero header transparent and the active header opaque above the scroller', () => {
-  const hero = "[data-phase='hero'] > [data-slot='conversation.header'] > header:has(> [data-conversation-header-leading])"
-  const active = "[data-phase]:not([data-phase='hero']) > [data-slot='conversation.header'] > header:has(> [data-conversation-header-leading])"
-  assert.match(client, new RegExp(`${hero.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{[^}]*background: transparent`))
-  assert.ok(client.includes(active))
-  assert.match(client, /z-index: 10;\s*background: #d6e5ef;/)
-  assert.match(client, /background: #26384d;/)
+test('liquid glass keeps a continuous canvas and clips content below the header', () => {
+  const header = "[data-phase] > [data-slot='conversation.header'] > header:has(> [data-conversation-header-leading])"
+  assert.match(client, new RegExp(`${header.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{[^}]*background: transparent;[^}]*border-bottom: 0;`))
+  assert.match(client, /\[data-phase\] > \[data-conversation-content\] \{\s*overflow: clip;/)
+  assert.doesNotMatch(client, /background: #d6e5ef;|background: #26384d;/)
 })
 
 test('tide palette is selectable, scoped and cleaned up with reduced-motion support', () => {
