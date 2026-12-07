@@ -26,6 +26,11 @@ test('hero uses the logo slot and leaves the host badge intact', async () => {
   assert.equal(dictionary.zh.headline, 'Understand the Universe')
   const tree = component({ size: 34, t: key => dictionary.en[key] })
   const css = tree.children[0].children[0]
+  // A slot renderer may insert wrappers inside fishHitbox: do not require
+  // the plugin marker to be its direct child, or the host title stays visible.
+  assert.match(css, /:has\(\[data-paidax-openai-hero\]\)/)
+  assert.doesNotMatch(css, /_fishHitbox"\] > \[data-paidax-openai-hero\]/)
+  assert.match(css, /\[data-paidax-openai-hero\] \{[^}]*gap: 10px/)
   assert.match(css, /span:first-child:not\(\[class\*="_previewBadge"\]\)/)
   assert.doesNotMatch(css, /_previewBadge\]\s*\{\s*display:\s*none/)
   assert.equal(tree.children[1].children[0].type, 'svg')
