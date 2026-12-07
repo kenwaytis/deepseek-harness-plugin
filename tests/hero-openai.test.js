@@ -5,7 +5,7 @@ import vm from 'node:vm'
 
 const root = new URL('../plugins/hero-openai/', import.meta.url)
 
-test('hero uses the logo slot and leaves the host badge intact', async () => {
+test('hero uses the logo slot and hides the host title and badge', async () => {
   let spec
   const source = await readFile(new URL('client.js', root), 'utf8')
   vm.runInNewContext(source, { window: { __ModuleLoader__: { load(value) { spec = value } } } })
@@ -31,8 +31,7 @@ test('hero uses the logo slot and leaves the host badge intact', async () => {
   assert.match(css, /:has\(\[data-paidax-openai-hero\]\)/)
   assert.doesNotMatch(css, /_fishHitbox"\] > \[data-paidax-openai-hero\]/)
   assert.match(css, /\[data-paidax-openai-hero\] \{[^}]*gap: 10px/)
-  assert.match(css, /span:first-child:not\(\[class\*="_previewBadge"\]\)/)
-  assert.doesNotMatch(css, /_previewBadge\]\s*\{\s*display:\s*none/)
+  assert.match(css, /\[data-composer-seat\] \[class\*="_headline"\]:has\(\[data-paidax-openai-hero\]\) > \[class\*="_titleGroup"\] \{ display: none; \}/)
   const logo = tree.children[1].children[0]
   assert.equal(logo.type, 'svg')
   assert.equal(logo.props.fill, 'currentColor')
