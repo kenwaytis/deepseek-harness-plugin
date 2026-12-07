@@ -1,0 +1,35 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import vm from 'node:vm'
+
+const root = new URL('../plugins/hero-openai/', import.meta.url)
+
+test('hero uses the logo slot and leaves the host badge intact', async () => {
+  let spec
+  const source = await readFile(new URL('client.js', root), 'utf8')
+  vm.runInNewContext(source, { window: { __ModuleLoader__: { load(value) { spec = value } } } })
+  const h = (type, props, ...children) => ({ type, props: props || {}, children })
+  const plugin = spec.factory(name => { assert.equal(name, 'react'); return { createElement: h, Fragment: 'fragment' } })
+  let component, options, dictionary, cleaned = false, unregistered = false
+  const ctx = {
+    effect(fn) { const dispose = fn(); this.disposeLocale = dispose },
+    locale: { register(ns, values) { assert.equal(ns, 'paidax-hero-openai'); dictionary = values; return () => { cleaned = true } } },
+    slots: {
+      inject(name, callback) { assert.equal(name, 'conversation.hero.brand.mark'); this.disposeSlot = callback() },
+      register(value, fn) { options = value; component = fn; return () => { unregistered = true } },
+    },
+  }
+  plugin.apply(ctx)
+  assert.equal(options.priority, -100)
+  assert.equal(options.locale, 'paidax-hero-openai')
+  assert.equal(dictionary.zh.headline, 'Understand the Universe')
+  const tree = component({ size: 34, t: key => dictionary.en[key] })
+  const css = tree.children[0].children[0]
+  assert.match(css, /span:first-child:not\(\[class\*="_previewBadge"\]\)/)
+  assert.doesNotMatch(css, /_previewBadge\]\s*\{\s*display:\s*none/)
+  assert.equal(tree.children[1].children[0].type, 'svg')
+  assert.equal(tree.children[1].children[1].children[0], 'Understand the Universe')
+  ctx.disposeLocale(); ctx.slots.disposeSlot()
+  assert.ok(cleaned && unregistered)
+})

@@ -1,0 +1,4 @@
+- insert:
+    - id: paidax-hero-openai
+      name: '@paidax/dsh-hero-openai'
+      config: {}
