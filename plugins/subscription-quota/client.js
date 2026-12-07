@@ -10,7 +10,8 @@ window.__ModuleLoader__.load({
       zh: {
         lang: 'zh-CN', chip: '订阅额度', title: 'ChatGPT 套餐额度',
         intro: '只显示套餐额度，不含 DSH 应用上限。',
-        setup: '首次查看需单独授权。请在浏览器选择与 ChatGPT 渠道相同的账号和工作区。此授权只用于查询额度。',
+        setup: '首次查看需单独授权。授权页会自动在浏览器中打开，请选择与 ChatGPT 渠道相同的账号和工作区；此授权只用于查询额度。',
+        openHint: '授权页已在浏览器中打开；如果没有出现，请点击下面的链接。',
         missing: '请先安装并启用「ChatGPT 订阅」插件。', disconnected: '请先在「设置 → 模型」登录 ChatGPT 渠道。',
         authorize: '授权查看额度', waiting: '等待浏览器授权', openAuth: '打开 OpenAI 授权页', cancel: '取消授权',
         refresh: '刷新', refreshing: '正在读取额度…', disconnect: '断开额度授权',
@@ -26,7 +27,8 @@ window.__ModuleLoader__.load({
       en: {
         lang: 'en', chip: 'Plan quota', title: 'ChatGPT plan quota',
         intro: 'Plan limits only; does not include a separate DSH app cap.',
-        setup: 'Authorize once in your browser with the same account and workspace as the ChatGPT channel. This sign-in is used only to read quota.',
+        setup: 'Authorize once. The authorization page opens in your browser; choose the same account and workspace as the ChatGPT channel. This sign-in is used only to read quota.',
+        openHint: 'The authorization page opens in your browser; use the link below if it does not appear.',
         missing: 'Install and enable the ChatGPT subscription plugin first.', disconnected: 'Sign in to the ChatGPT channel in Settings → Models first.',
         authorize: 'Authorize quota access', waiting: 'Waiting for browser authorization', openAuth: 'Open OpenAI authorization page', cancel: 'Cancel authorization',
         refresh: 'Refresh', refreshing: 'Reading quota…', disconnect: 'Disconnect quota access',
@@ -42,7 +44,8 @@ window.__ModuleLoader__.load({
       ja: {
         lang: 'ja', chip: 'プランの残量', title: 'ChatGPT プランの残量',
         intro: 'プランの上限のみを表示します。DSH アプリ個別の上限は含まれません。',
-        setup: '初回は、ChatGPT チャンネルと同じアカウント・ワークスペースでブラウザー認証してください。認証は残量の確認にのみ使います。',
+        setup: '初回は個別の認証が必要です。認証ページはブラウザーで自動的に開きます。ChatGPT チャンネルと同じアカウント・ワークスペースを選んでください。認証は残量の確認にのみ使います。',
+        openHint: '認証ページはブラウザーで自動的に開きます。開かない場合は下のリンクを使用してください。',
         missing: '先に ChatGPT サブスクリプションプラグインをインストールして有効にしてください。', disconnected: '先に「設定 → モデル」で ChatGPT チャンネルにログインしてください。',
         authorize: '残量の確認を許可', waiting: 'ブラウザーでの認証を待機中', openAuth: 'OpenAI の認証ページを開く', cancel: '認証をキャンセル',
         refresh: '更新', refreshing: '残量を取得中…', disconnect: '残量確認の認証を解除',
@@ -81,6 +84,16 @@ window.__ModuleLoader__.load({
       .psq-panel .psq-close{font-size:17px;padding:0 6px;border:0}
       .psq-panel a{color:var(--dsw-alias-state-business-primary);overflow-wrap:anywhere}
     `
+
+    // The authorization page belongs in a real browser: the loopback callback
+    // must reach the device running DSH, so the page opens from this window
+    // (the Desktop shell forwards it to the default browser). One attempt per
+    // authorization URL; the panel keeps the link when the shell refuses.
+    function openAuthorization(url, opened) {
+      if (!url || opened === url) return opened
+      try { window.open(url, '_blank', 'noopener,noreferrer') } catch { /* keep the manual link */ }
+      return url
+    }
 
     function Quota({ t }) {
       const [state, setState] = useState(null)
@@ -127,7 +140,11 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         const owner = new AbortController()
         life.current = owner
-        void request('state')
+        void (async () => {
+          const current = await request('state')
+          // Read once on load so the chip shows the plan quota without opening the panel.
+          if (current?.connected && current.channel === 'ready' && (!current.reading || current.stale)) await request('open')
+        })()
         return () => { owner.abort(); operations.current = null; life.current = null }
       }, [request])
 
@@ -169,15 +186,20 @@ window.__ModuleLoader__.load({
         void request('open')
       }, [expanded, request])
       const authorizing = Boolean(state?.authorizing)
+      // Follow an authorization attempt even while the panel is closed, so the
+      // reading appears on its own once the browser hands the code back.
       useEffect(() => {
-        if (!expanded || !authorizing) return
+        if (!authorizing) return
         let disposed = false
         const timer = setInterval(async () => {
           const current = await request('state')
           if (!disposed && current?.connected && !current.authorizing && !current.error) await request('open')
-        }, 1200)
+        }, 800)
         return () => { disposed = true; clearInterval(timer) }
-      }, [expanded, authorizing, request])
+      }, [authorizing, request])
+      const openedAuth = useRef(null)
+      useEffect(() => { openedAuth.current = openAuthorization(state?.authorizationUrl, openedAuth.current) },
+        [state?.authorizationUrl])
       useEffect(() => {
         if (!state?.reading || state.stale) return
         const { observedAt, windows } = state.reading
@@ -218,7 +240,8 @@ window.__ModuleLoader__.load({
         state?.channel && state.channel !== 'ready' ? h('p', null, t(state.channel)) : null,
         state?.channel === 'ready' && state.needsAuthorization && !state.authorizing ? h('p', null, t('setup')) : null,
         waiting ? h('div', { role: 'status' }, h('p', null, t(waiting)), h('progress', { 'aria-label': t(waiting) })) : null,
-        state?.authorizationUrl ? h('p', null, h('a', { href: state.authorizationUrl, target: '_blank', rel: 'noopener noreferrer' }, t('openAuth'))) : null,
+        state?.authorizationUrl ? h('div', null, h('small', null, t('openHint')),
+          h('p', null, h('a', { href: state.authorizationUrl, target: '_blank', rel: 'noopener noreferrer' }, t('openAuth')))) : null,
         issue ? h('p', { role: 'alert' }, t(issue)) : null,
         reading ? h('div', null,
           stale ? h('p', { className: 'psq-stale' }, t('stale')) : null,

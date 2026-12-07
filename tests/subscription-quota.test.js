@@ -8,6 +8,7 @@ import { createQuotaService } from '../plugins/subscription-quota/service.js'
 
 const now = 1_796_636_000_000
 const until = now / 1000 + 3600
+const clientSource = () => readFile(new URL('../plugins/subscription-quota/client.js', import.meta.url), 'utf8')
 const window = (used, seconds, reset_at = until) => ({ used_percent: used, limit_window_seconds: seconds, reset_at })
 const payload = { rate_limit: { primary_window: window(20, 18000), secondary_window: window(3, 604800) },
   additional_rate_limits: [{ rate_limit: { primary_window: window(100, 18000) } }],
@@ -218,7 +219,7 @@ test('register owner Fetch path and read tool with the same safe status, rejecti
 })
 
 test('client registers one conversation dock entry with three identical locale key sets', async () => {
-  const source = await readFile(new URL('../plugins/subscription-quota/client.js', import.meta.url), 'utf8')
+  const source = await clientSource()
   let plugin, names, seat, dictionaries
   runInNewContext(source, { window: { __ModuleLoader__: { load(entry) {
     assert.equal(entry.id, '@paidax/dsh-subscription-quota')
@@ -233,4 +234,34 @@ test('client registers one conversation dock entry with three identical locale k
   assert.equal(seat.locale, names)
   for (const language of ['zh', 'ja']) assert.deepEqual(Object.keys(dictionaries[language]).sort(), Object.keys(dictionaries.en).sort())
   assert.doesNotMatch(source, /document\.body\.(append|appendChild)|innerHTML/)
+})
+
+test('open the authorization page in the browser once per attempt and keep the link as fallback', async () => {
+  const opened = []
+  let helpers, refuse = false
+  // Private helper only: expose it in this VM so the rule is testable without a DOM.
+  const source = (await clientSource())
+    .replace('    function Quota({ t }) {', '    capture({ openAuthorization });\n    function Quota({ t }) {')
+  assert.match(source, /window\.open\(url, '_blank', 'noopener,noreferrer'\)/)
+  runInNewContext(source, {
+    window: { __ModuleLoader__: { load(entry) { entry.factory(() => ({})) } },
+      open(...args) { opened.push(args); if (refuse) throw new Error('popup blocked') } },
+    capture(value) { helpers = value },
+  })
+  const { openAuthorization } = helpers
+  const url = 'https://auth.openai.com/oauth/authorize?state=first'
+  assert.equal(openAuthorization(null, null), null)
+  assert.equal(openAuthorization('', url), url)
+  assert.deepEqual(opened, [])
+  const first = openAuthorization(url, null)
+  assert.equal(first, url)
+  assert.deepEqual(opened, [[url, '_blank', 'noopener,noreferrer']])
+  assert.equal(openAuthorization(url, first), first)
+  assert.equal(opened.length, 1)
+  const next = openAuthorization('https://auth.openai.com/oauth/authorize?state=second', first)
+  assert.equal(opened.length, 2)
+  refuse = true
+  assert.equal(openAuthorization('https://auth.openai.com/oauth/authorize?state=third', next),
+    'https://auth.openai.com/oauth/authorize?state=third')
+  refuse = false
 })
