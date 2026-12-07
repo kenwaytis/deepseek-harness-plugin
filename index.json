@@ -175,6 +175,19 @@
       "author": "paidax",
       "versions": [
         {
+          "version": "0.1.11",
+          "publishTimestamp": 1796660874,
+          "engines": {
+            "dsh": "0.2.2-rc.5 || 0.2.3-alpha.3"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "79c35a62f719354f056646010c738e7541902e98",
+            "path": "plugins/appearance"
+          }
+        },
+        {
           "version": "0.1.10",
           "publishTimestamp": 1796658573,
           "engines": {
