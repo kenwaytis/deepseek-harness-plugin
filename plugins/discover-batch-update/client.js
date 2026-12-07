@@ -308,7 +308,9 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'locale', 'remote.pluginMarket', 'remote.pluginManager', 'remoteAccess'],
+      // `remote` itself must be declared too: the client runtime refuses a plugin that
+      // reaches ctx.remote, or a namespace under it, without that dependency.
+      inject: ['slots', 'locale', 'remote', 'remote.pluginMarket', 'remote.pluginManager', 'remoteAccess'],
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(ns, words))
         const t = ctx.locale.bind(ns)

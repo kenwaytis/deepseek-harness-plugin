@@ -1,6 +1,6 @@
 {
   "name": "@paidax/dsh-discover-batch-update",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "Batch-update installed plugins from the official Discover tab",
   "exports": {
@@ -21,3 +21,4 @@
     "client": { "platform": "web", "inject": ["@deepseek-ai/dsh-client-ui-plugin-market"] }
   }
 }
+

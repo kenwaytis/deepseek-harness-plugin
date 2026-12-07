@@ -5,7 +5,15 @@ import vm from 'node:vm'
 
 const code = readFileSync(new URL('../plugins/discover-batch-update/client.js', import.meta.url), 'utf8')
 let plugin
-vm.runInNewContext(code, { window: { __ModuleLoader__: { load({ factory }) { plugin = factory(() => ({ version: '19.3.1' })) } } } })
+// The browser realm supplies these; the vm context mirrors it.
+const react = {
+  version: '19.3.1', Fragment: 'fragment',
+  createElement: (type, props, ...children) => ({ type, props: props ?? {}, children }),
+  useSyncExternalStore: (_subscribe, read) => read(),
+  useState: initial => [initial, () => {}],
+}
+vm.runInNewContext(code, { AbortController, AbortSignal, setTimeout, clearTimeout, Promise,
+  window: { __ModuleLoader__: { load({ factory }) { plugin = factory(() => react) } } } })
 const { scan, controller, decorate } = plugin
 const plain = value => JSON.parse(JSON.stringify(value))
 const ok = value => ({ ok: true, value })
@@ -166,3 +174,70 @@ test('decorates only the official live definition and restores it on replacement
   assert.equal(refresh.component, replace)
   assert.equal(publications, 4)
 })
+
+test('client plugin declares every service it reaches, including remote', () => {
+  // The client runtime refuses plugins that read ctx.remote without declaring it.
+  assert.deepEqual([...plugin.inject], ['slots', 'locale', 'remote', 'remote.pluginMarket', 'remote.pluginManager', 'remoteAccess'])
+})
+
+test('client plugin activation wires the panel through the real export form', () => {
+  const original = function Discover() {}, listeners = new Set(), disposes = []
+  const candidate = { options: { id: 'discover' }, locale: 'pluginMarket', component: original }
+  const market = { listIndexes: sources('main'), async search() { return page(1, []) } }
+  const manager = { async listBundles() { return ok([]) }, async listVersions() { throw Error('unused') }, async updateBundle() { throw Error('unused') } }
+  // Cordis runs effect generators step by step: each yielded disposer is owned,
+  // and teardown runs them in reverse order.
+  const effect = fn => {
+    const produced = fn()
+    const owned = []
+    if (typeof produced === 'function') owned.push(produced)
+    else if (produced !== undefined && typeof produced.next === 'function') {
+      let step = produced.next()
+      while (!step.done) {
+        if (typeof step.value === 'function') owned.push(step.value)
+        step = produced.next()
+      }
+    }
+    let stopped = false
+    const stop = () => { if (stopped) return; stopped = true; for (const dispose of owned.reverse()) dispose() }
+    disposes.push(stop)
+    return stop
+  }
+  const slots = {
+    entries: () => [candidate],
+    subscribe: (_slot, fn) => { listeners.add(fn); return () => { listeners.delete(fn) } },
+    inject: (_slot, cb) => effect(cb),
+    provideRoot: () => { let done = false; return () => { done = true } },
+  }
+  const ctx = {
+    effect, slots,
+    locale: { register() {}, bind: () => key => key },
+    remote: { pluginMarket: market, pluginManager: manager },
+    remoteAccess: { whenAccess: (_action, cb) => effect(cb) },
+  }
+  plugin.apply(ctx)
+  const Enhanced = candidate.component
+  assert.notEqual(Enhanced, original)
+  const ownerProps = { install: () => {}, update: () => {}, openPackage: () => {} }
+  const rendered = Enhanced({ ...ownerProps, page: undefined })
+  const [barElement, body] = rendered.children
+  assert.equal(typeof barElement.type, 'function')
+  assert.equal(barElement.props.batch.read().phase, 'idle')
+  // The bar's own render starts collapsed, with the entry button available.
+  const section = barElement.type(barElement.props)
+  assert.equal(section.type, 'section')
+  assert.equal(section.props['aria-label'], 'updateAll')
+  const buttons = section.children.filter(child => child !== null && child.type === 'div')[0].children
+  assert.equal(buttons[1].props.disabled, false)
+  assert.equal(body.props.inert, undefined)
+  // The official body keeps its own props, and a tab page renders it without the bar.
+  assert.equal(body.children[0].type, original)
+  assert.equal(body.children[0].props.install, ownerProps.install)
+  // React drops falsy children; the stub keeps them, so the count filters them.
+  const pageView = Enhanced({ ...ownerProps, page: 'entry-detail' }).children.filter(Boolean)
+  assert.equal(pageView.length, 1)
+  assert.equal(pageView[0].children[0].props.page, 'entry-detail')
+  for (const dispose of disposes.reverse()) dispose()
+  assert.equal(candidate.component, original)
+})
+
