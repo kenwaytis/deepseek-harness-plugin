@@ -35,6 +35,11 @@ test('liquid glass keeps a continuous canvas and clips content below the header'
   assert.doesNotMatch(client, /background: #d6e5ef;|background: #26384d;/)
 })
 
+test('liquid glass removes the opaque sticky composer strip without changing its geometry', () => {
+  assert.match(client, /\[data-phase='active'\] \[data-conversation-scroll\] > \[data-composer-seat\] \{\s*background: transparent;\s*\}/)
+  assert.ok(client.includes('body[data-paidax-liquid-glass] [data-composer-card]'))
+})
+
 test('tide palette is selectable, scoped and cleaned up with reduced-motion support', () => {
   for (const part of ['tide-purple-light', 'tide-purple-dark', '浅潮紫', '深潮紫',
     'prefers-reduced-motion: reduce', "removeAttribute('data-paidax-tide-purple')", 'style.remove()']) {

@@ -243,6 +243,14 @@ window.__ModuleLoader__.load({
             body[data-paidax-liquid-glass] [data-phase] > [data-conversation-content] {
               overflow: clip;
             }
+            /* DSH's sticky composer has an opaque base-colour gradient intended
+               for a flat canvas. On this animated canvas it makes a mismatched
+               rectangular strip and exposes the scroller's right gutter. Keep
+               the existing seat geometry and stacking, but let the shared
+               background show through; the composer itself keeps its fill. */
+            body[data-paidax-liquid-glass] [data-phase='active'] [data-conversation-scroll] > [data-composer-seat] {
+              background: transparent;
+            }
             /* Sidebar root is identified by its direct scroll-region child in
                the installed SidebarRoot; no layout, dragging or focus changes. */
             body[data-paidax-liquid-glass] div:has(> div > [data-sidebar-scrollport]) {
