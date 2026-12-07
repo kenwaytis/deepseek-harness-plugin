@@ -1,7 +1,7 @@
 {
   "name": "@paidax/dsh-appearance",
-  "version": "0.1.6",
-  "description": "Choose separate light and dark palettes for DSH",
+  "version": "0.1.7",
+  "description": "Choose light and dark DSH themes, including Liquid Glass",
   "type": "module",
   "exports": {
     ".": "./index.js",

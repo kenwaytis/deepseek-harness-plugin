@@ -14,6 +14,18 @@ test('appearance configuration accepts the new palettes without changing default
   assert.deepEqual(unpack({ light: 'claude-paper', dark: 'tokyo-night' }), {
     light: 'claude-paper', dark: 'tokyo-night',
   })
+  assert.deepEqual(unpack({ light: 'liquid-glass-light', dark: 'liquid-glass-dark' }), {
+    light: 'liquid-glass-light', dark: 'liquid-glass-dark',
+  })
+})
+
+test('liquid glass is selectable, scoped, and has motion and transparency fallbacks', () => {
+  for (const part of ['liquid-glass-light', 'liquid-glass-dark', '液态玻璃 · 浅色', '液态玻璃 · 深色',
+    'data-paidax-liquid-glass', "removeAttribute('data-paidax-liquid-glass')", 'paidax-glass-drift',
+    'prefers-reduced-motion: reduce', 'prefers-reduced-transparency: reduce', 'forced-colors: active',
+    '[data-composer-card]', '[data-conversation-header-leading]']) {
+    assert.ok(client.includes(part), `missing ${part}`)
+  }
 })
 
 test('tide palette is selectable, scoped and cleaned up with reduced-motion support', () => {

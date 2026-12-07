@@ -6,19 +6,19 @@ window.__ModuleLoader__.load({
     const slot = 'settings.general.item'
     const dictionaries = {
       en: {
-        light: 'Light theme', dark: 'Dark theme', default: 'DSH default', tideLight: 'Light Tide Purple', tideDark: 'Deep Tide Purple',
+        light: 'Light theme', dark: 'Dark theme', default: 'DSH default', tideLight: 'Light Tide Purple', tideDark: 'Deep Tide Purple', glassLight: 'Liquid Glass Light', glassDark: 'Liquid Glass Dark',
         hint: 'Each palette applies whenever its appearance mode is active, including when following the system.',
         loading: 'Loading theme choices…', unavailable: 'Theme choices are unavailable.',
         readOnly: 'Theme choices are read-only.', saving: 'Saving…', failed: 'Could not save the theme choice. Try again.',
       },
       ja: {
-        light: 'ライトテーマ', dark: 'ダークテーマ', default: 'DSH デフォルト', tideLight: '浅潮紫', tideDark: '深潮紫',
+        light: 'ライトテーマ', dark: 'ダークテーマ', default: 'DSH デフォルト', tideLight: '浅潮紫', tideDark: '深潮紫', glassLight: '液体ガラス・ライト', glassDark: '液体ガラス・ダーク',
         hint: '手動切り替え時もシステム設定に従う場合も、それぞれの配色を使用します。',
         loading: 'テーマ設定を読み込み中…', unavailable: 'テーマ設定を利用できません。',
         readOnly: 'テーマ設定は読み取り専用です。', saving: '保存中…', failed: 'テーマを保存できませんでした。再試行してください。',
       },
       zh: {
-        light: '浅色主题', dark: '深色主题', default: 'DSH 默认', tideLight: '浅潮紫', tideDark: '深潮紫',
+        light: '浅色主题', dark: '深色主题', default: 'DSH 默认', tideLight: '浅潮紫', tideDark: '深潮紫', glassLight: '液态玻璃 · 浅色', glassDark: '液态玻璃 · 深色',
         hint: '手动切换或跟随系统时，都会使用对应的主题配色。',
         loading: '正在读取主题设置…', unavailable: '主题设置不可用。',
         readOnly: '主题设置为只读。', saving: '正在保存…', failed: '未能保存主题选择，请重试。',
@@ -121,8 +121,26 @@ window.__ModuleLoader__.load({
       blue: '#8ACDFF', green: '#6DDEB5', yellow: '#E8C76C', purple: '#C8ADFF',
       red: '#FF90A9', cyan: '#79D5EF', comment: '#A5A8D0',
     }
+    // Opaque content colors keep prose, code and tool output readable.
+    palettes['liquid-glass-light'] = {
+      base: '#E9EFF6', chrome: '#DCE6F0', surface: '#F3F7FB', popover: '#F7FAFD',
+      raised: '#E5EDF5', hover: '#D7E3F0', selected: '#CBDDEF', border: '#C4D2E1', input: '#9AAFC3',
+      ink: '#202D41', muted: '#4D6075', dim: '#53667C', focus: '#3565B7',
+      solid: '#456A9E', solidHover: '#365987', onSolid: '#FFFFFF',
+      blue: '#285DA3', green: '#216D50', yellow: '#795817', purple: '#76509E',
+      red: '#A43145', cyan: '#246C7C', comment: '#53667C',
+    }
+    palettes['liquid-glass-dark'] = {
+      base: '#151F30', chrome: '#202D40', surface: '#202D40', popover: '#26354A',
+      raised: '#29384C', hover: '#34455D', selected: '#3C5271', border: '#45566E', input: '#7589A1',
+      ink: '#EEF3FF', muted: '#B8C6DA', dim: '#AABAD0', focus: '#ABC9FF',
+      solid: '#ABC9FF', solidHover: '#C4D9FF', onSolid: '#182840',
+      blue: '#9BC6FF', green: '#90DDB8', yellow: '#E6C584', purple: '#C8B8F4',
+      red: '#FF9EAA', cyan: '#91D4DF', comment: '#AABAD0',
+    }
+    const darkPalettes = new Set(['tokyo-night', 'tide-purple-dark', 'liquid-glass-dark'])
     const paletteTokens = Object.fromEntries(Object.entries(palettes).map(([id, palette]) =>
-      [id, tokens(palette, id === 'tokyo-night' || id === 'tide-purple-dark' ? 'dark' : 'light')]))
+      [id, tokens(palette, darkPalettes.has(id) ? 'dark' : 'light')]))
 
     function AppearancePalettes({ form, subscribe, getSnapshot, t }) {
       const snapshot = useSyncExternalStore(subscribe, getSnapshot)
@@ -152,14 +170,14 @@ window.__ModuleLoader__.load({
           .paidax-appearance-error { color: var(--dsw-alias-state-error-primary); }
           @media (pointer: coarse) { .paidax-appearance-select { font-size: 16px; } }
         `),
-        ...[['light', 'claude-paper', 'Claude Paper', 'tide-purple-light', 'tideLight'], ['dark', 'tokyo-night', 'Tokyo Night', 'tide-purple-dark', 'tideDark']].map(([scheme, id, label, tideId, tideLabel]) =>
+        ...[['light', 'claude-paper', 'Claude Paper', 'tide-purple-light', 'tideLight', 'liquid-glass-light', 'glassLight'], ['dark', 'tokyo-night', 'Tokyo Night', 'tide-purple-dark', 'tideDark', 'liquid-glass-dark', 'glassDark']].map(([scheme, id, label, tideId, tideLabel, glassId, glassLabel]) =>
           h('label', { className: 'paidax-appearance-row', key: scheme },
             t(scheme),
             h('select', {
               className: 'paidax-appearance-select', value: snapshot.value?.[scheme] ?? 'default',
               disabled: unavailable, 'aria-disabled': pending || undefined,
               onChange: (event) => { void save(scheme, event.currentTarget.value) },
-            }, h('option', { value: 'default' }, t('default')), h('option', { value: id }, label), h('option', { value: tideId }, t(tideLabel))),
+            }, h('option', { value: 'default' }, t('default')), h('option', { value: id }, label), h('option', { value: tideId }, t(tideLabel)), h('option', { value: glassId }, t(glassLabel))),
           ),
         ),
         h('div', null,
@@ -189,17 +207,80 @@ window.__ModuleLoader__.load({
             @keyframes paidax-tide-twinkle { from { opacity: .05; } to { opacity: .15; } }
             @keyframes paidax-tide-drift { from { background-position: 0% 0%; } to { background-position: 100% 100%; } }
             @media (prefers-reduced-motion: reduce) { body[data-paidax-tide-purple], body[data-paidax-tide-purple]::before { animation: none; } }
+
+            /* The animated environment stays inside the conversation canvas. Text,
+               code, menus and dialogs retain opaque palette tokens. No root-level
+               backdrop-filter: fixed popovers must keep their viewport anchor. */
+            body[data-paidax-liquid-glass] [data-phase]:has(> [data-conversation-content]) {
+              background-color: #e9eff6;
+              background-image: radial-gradient(ellipse at 18% 5%, #b8d1e1 0%, transparent 42%), radial-gradient(ellipse at 85% 75%, #d4c9db 0%, transparent 43%), linear-gradient(135deg, #dce8f1, #e9eff6 70%);
+              background-size: 135% 135%;
+              animation: paidax-glass-drift 42s ease-in-out infinite alternate;
+            }
+            body[data-paidax-liquid-glass][data-ds-dark-theme] [data-phase]:has(> [data-conversation-content]) {
+              background-color: #151f30;
+              background-image: radial-gradient(ellipse at 18% 5%, #536c96 0%, transparent 40%), radial-gradient(ellipse at 85% 75%, #34536b 0%, transparent 43%), linear-gradient(135deg, #25364e, #151f30 70%);
+            }
+            body[data-paidax-liquid-glass] [data-composer-card] {
+              background: linear-gradient(155deg, rgba(255,255,255,.28), rgba(255,255,255,.04) 48%), rgba(241,247,253,.85);
+              box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 0 0 1px rgba(255,255,255,.28), 0 10px 28px rgba(31,50,74,.13);
+              border-radius: 20px;
+            }
+            body[data-paidax-liquid-glass][data-ds-dark-theme] [data-composer-card] {
+              background: linear-gradient(155deg, rgba(255,255,255,.13), rgba(255,255,255,.02) 48%), rgba(27,39,58,.88);
+              box-shadow: inset 0 1px 0 rgba(255,255,255,.32), inset 0 0 0 1px rgba(223,237,255,.13), 0 10px 28px rgba(4,10,20,.24);
+            }
+            body[data-paidax-liquid-glass] header:has(> [data-conversation-header-leading]) {
+              background: linear-gradient(155deg, rgba(255,255,255,.22), rgba(255,255,255,.04)), rgba(231,239,247,.82);
+              box-shadow: inset 0 1px rgba(255,255,255,.65);
+            }
+            body[data-paidax-liquid-glass][data-ds-dark-theme] header:has(> [data-conversation-header-leading]) {
+              background: linear-gradient(155deg, rgba(255,255,255,.10), rgba(255,255,255,.01)), rgba(29,43,61,.86);
+              box-shadow: inset 0 1px rgba(255,255,255,.22);
+            }
+            /* Sidebar root is identified by its direct scroll-region child in
+               the installed SidebarRoot; no layout, dragging or focus changes. */
+            body[data-paidax-liquid-glass] div:has(> div > [data-sidebar-scrollport]) {
+              background-image: linear-gradient(155deg, rgba(255,255,255,.24), transparent 52%), radial-gradient(ellipse at 5% 5%, rgba(128,169,202,.2), transparent 58%);
+              box-shadow: inset -1px 0 rgba(255,255,255,.28);
+            }
+            body[data-paidax-liquid-glass][data-ds-dark-theme] div:has(> div > [data-sidebar-scrollport]) {
+              background-image: linear-gradient(155deg, rgba(255,255,255,.08), transparent 52%), radial-gradient(ellipse at 5% 5%, rgba(125,167,222,.15), transparent 58%);
+              box-shadow: inset -1px 0 rgba(255,255,255,.12);
+            }
+            body[data-paidax-liquid-glass] [role="dialog"]:not([data-shortcut-modal]) {
+              box-shadow: inset 0 1px rgba(255,255,255,.45), 0 18px 50px rgba(7,17,31,.22);
+            }
+            /* Only the already-anchored composer receives blur; its pseudo has
+               no descendants whose fixed positioning could be affected. */
+            @supports (backdrop-filter: blur(1px)) {
+              body[data-paidax-liquid-glass] [data-composer-card] { isolation: isolate; }
+              body[data-paidax-liquid-glass] [data-composer-card]::before {
+                content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+                pointer-events: none; backdrop-filter: blur(20px) saturate(135%);
+              }
+            }
+            @keyframes paidax-glass-drift { from { background-position: 0% 0%; } to { background-position: 100% 100%; } }
+            @media (prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active) {
+              body[data-paidax-liquid-glass] [data-phase]:has(> [data-conversation-content]) { animation: none; }
+            }
+            @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+              body[data-paidax-liquid-glass] [data-composer-card]::before { backdrop-filter: none; }
+              body[data-paidax-liquid-glass] [data-composer-card], body[data-paidax-liquid-glass] header:has(> [data-conversation-header-leading]) { background: var(--dsw-alias-bg-layer-1); }
+            }
           `
           document.head.appendChild(style)
           function sync() {
             const { colorScheme } = ctx.theme.getTheme().active
             const snapshot = form.getSnapshot()
             const choices = snapshot.status === 'ready' ? snapshot.value : undefined
-            const light = ['claude-paper', 'tide-purple-light'].includes(choices?.light) ? paletteTokens[choices.light] : undefined
-            const dark = ['tokyo-night', 'tide-purple-dark'].includes(choices?.dark) ? paletteTokens[choices.dark] : undefined
+            const light = ['claude-paper', 'tide-purple-light', 'liquid-glass-light'].includes(choices?.light) ? paletteTokens[choices.light] : undefined
+            const dark = ['tokyo-night', 'tide-purple-dark', 'liquid-glass-dark'].includes(choices?.dark) ? paletteTokens[choices.dark] : undefined
             const active = colorScheme === 'dark' ? dark : light
             const tideActive = (colorScheme === 'dark' ? choices?.dark : choices?.light) === (colorScheme === 'dark' ? 'tide-purple-dark' : 'tide-purple-light')
             document.body.toggleAttribute('data-paidax-tide-purple', tideActive)
+            const glassActive = (colorScheme === 'dark' ? choices?.dark : choices?.light) === `liquid-glass-${colorScheme}`
+            document.body.toggleAttribute('data-paidax-liquid-glass', glassActive)
             // When both palettes are custom the native switch needs no layer update.
             // For a native choice, remove our layer entirely to expose the original tokens.
             const nextLight = active && (light ?? active)
@@ -236,6 +317,7 @@ window.__ModuleLoader__.load({
             offTheme()
             stop?.()
             document.body.removeAttribute('data-paidax-tide-purple')
+            document.body.removeAttribute('data-paidax-liquid-glass')
             style.remove()
           }
         })
