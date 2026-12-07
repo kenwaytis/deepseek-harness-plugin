@@ -1,18 +1,17 @@
-import { projectToolSchema } from '@deepseek-ai/dsh-tools'
-import { executeToolBatch, ToolExecutionPipeline } from '@deepseek-ai/dsh-tools/pipeline'
+import { NativeToolRegistry } from '@deepseek-ai/dsh-tools/pipeline'
 
 export const inject = ['tools']
-// rc.5 selects an executor per preset. A restriction on inherited tools alone
-// can't hide a sibling tool (e.g. glob when only grep was selected).
+// Filter the root registry so inherited tools and sibling registrations obey
+// the same allowlist in model schemas and direct dispatch.
 export function apply(ctx, config) {
   const allowed = new Set(config.tools)
-  const pipeline = new ToolExecutionPipeline(ctx, {
-    get: (name, scope, step) => allowed.has(name)
-      ? ctx.tools.executable(name, scope, step)
-      : undefined,
-  })
-  ctx.tools.setExecutor({
-    describe: (tools) => ({ schemas: tools.filter(t => allowed.has(t.name)).map(t => projectToolSchema(t, false)) }),
-    execute: input => executeToolBatch(input, pipeline, () => 10), // rc.5 native executor default
-  })
+  class SubagentTools extends NativeToolRegistry {
+    get(name, scope) {
+      return allowed.has(name) ? super.get(name, scope) : undefined
+    }
+    getAll(scope) {
+      return super.getAll(scope).filter(tool => allowed.has(tool.name))
+    }
+  }
+  ctx.tools.setRoot(new SubagentTools())
 }
