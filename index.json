@@ -7,6 +7,33 @@
   },
   "plugins": [
     {
+      "name": "@paidax/dsh-malformed-retry",
+      "title": {
+        "en": "Malformed response recovery",
+        "zh": "模型响应格式错误恢复",
+        "ja": "不正な応答の復旧"
+      },
+      "description": {
+        "en": "Retry malformed responses from DeepSeek account and API key routes without changing provider settings. Defaults to three additional retries per step; retries may incur charges.",
+        "zh": "在不更改服务商设置的情况下，重试 DeepSeek 账号和 API Key 路由的格式错误响应。每个步骤默认额外重试三次；重试可能产生费用。",
+        "ja": "プロバイダー設定を変更せずに DeepSeek アカウントと API キーの不正な応答を再試行します。既定では各ステップで最大 3 回追加し、料金が発生する場合があります。"
+      },
+      "author": "paidax",
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1796735981,
+          "engines": { "dsh": "0.2.2-rc.5 || 0.2.3-alpha.3" },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "30cb27d150c435bd7a583608b2c322f74e8e54bc",
+            "path": "plugins/malformed-retry"
+          }
+        }
+      ]
+    },
+    {
       "name": "@paidax/dsh-hero-openai",
       "title": {
         "en": "Grok conversation hero",
