@@ -21,6 +21,10 @@ export function apply(ctx) {
     },
   })
   ctx.effect(() => quota.close)
+  ctx.provide?.('paidaxSubscriptionQuota', {
+    operate: action => quota.operate(action),
+    subscribe: listener => quota.subscribe(listener),
+  })
   ctx.connection.fetch.register({ path, methods: ['POST'], requestBody: 'buffered', async fetch(req) {
     const reply = (value, status = 200) => Response.json(value, { status, headers: { 'cache-control': 'no-store' } })
     if (req.headers.get('content-type')?.split(';')[0] !== 'application/json') return reply({ error: 'invalidAction' }, 415)

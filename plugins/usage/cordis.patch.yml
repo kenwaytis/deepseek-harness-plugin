@@ -1,0 +1,4 @@
+- insert:
+    - id: paidax-usage
+      name: '@paidax/dsh-usage'
+      config: {}

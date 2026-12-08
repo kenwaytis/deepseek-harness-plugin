@@ -24,7 +24,18 @@ const errorCode = (error, fallback) => error instanceof QuotaError ? error.code 
 
 export function createQuotaService({ credentials, key, channelState, oauth, fetchUsage, now = Date.now }) {
   const lifetime = new AbortController()
+  const listeners = new Set()
   let authorization, authorizationError, flight, disconnecting, snapshot, error, lastFailureAt = -Infinity
+
+  function emitSnapshot() {
+    if (!listeners.size || lifetime.signal.aborted) return
+    void view().then(state => {
+      if (lifetime.signal.aborted) return
+      for (const listener of listeners) {
+        try { listener(state) } catch { /* listener errors stay isolated */ }
+      }
+    }).catch(() => {})
+  }
 
   async function view({ browser = false } = {}) {
     const channel = await channelState()
@@ -143,6 +154,7 @@ export function createQuotaService({ credentials, key, channelState, oauth, fetc
         snapshot = { binding, reading }
         error = undefined
         authorizationError = undefined
+        emitSnapshot()
       } catch (cause) {
         if (!controller.signal.aborted && !lifetime.signal.aborted) {
           error = { code: errorCode(cause, 'unavailable'), binding }
@@ -172,6 +184,7 @@ export function createQuotaService({ credentials, key, channelState, oauth, fetc
       snapshot = undefined
       error = undefined
       authorizationError = undefined
+      emitSnapshot()
     })().finally(() => { disconnecting = undefined })
     return disconnecting
   }
@@ -189,11 +202,18 @@ export function createQuotaService({ credentials, key, channelState, oauth, fetc
     return view({ browser })
   }
 
+  function subscribe(listener) {
+    if (typeof listener !== 'function' || lifetime.signal.aborted) return () => {}
+    listeners.add(listener)
+    return () => listeners.delete(listener)
+  }
+
   async function close() {
     lifetime.abort()
+    listeners.clear()
     await Promise.allSettled([authorization?.work, flight?.work, disconnecting])
     snapshot = undefined
   }
 
-  return { operate, close }
+  return { operate, subscribe, close }
 }

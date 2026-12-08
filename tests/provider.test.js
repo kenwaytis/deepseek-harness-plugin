@@ -226,3 +226,38 @@ test('prepared and direct concurrent requests capture session Fast independently
   assert.equal(tier('slow'), undefined)
   assert.equal(tier('title'), undefined)
 })
+
+test('settled ChatGPT requests emit session Fast telemetry and auxiliary purposes without leaking tokens', async (t) => {
+  const emitted = []
+  const ctx = {
+    ...fakeContext(),
+    emit(name, payload) {
+      if (name === 'paidax-chatgpt/usage') emitted.push(payload)
+    },
+  }
+  const fast = new Map([['fast-session', true], ['slow-session', false]])
+  const p = subscription(ctx, () => true, () => undefined,
+    async options => !options.purpose && fast.get(options.sessionId) === true)
+  p.build([row])
+  const prepared = await p.adapter.prepareCall(route, row.id)
+  t.mock.method(globalThis, 'fetch', async () => response())
+  const request = (sessionId, purpose) => ({
+    provider: route, model: row.id, sessionId, ...(purpose ? { purpose } : {}),
+    messages: [], tools: [],
+  })
+  await Promise.all([
+    Array.fromAsync(prepared.stream(request('fast-session'))),
+    Array.fromAsync(p.adapter.stream(request('slow-session'))),
+    Array.fromAsync(prepared.stream(request('fast-session', 'session-title'))),
+  ])
+  assert.equal(emitted.length, 3)
+  assert.deepEqual(
+    emitted.map(({ sessionId, model, purpose, fast: isFast, usage }) => ({ sessionId, model, purpose, fast: isFast, usage }))
+      .sort((a, b) => `${a.sessionId}:${a.purpose}`.localeCompare(`${b.sessionId}:${b.purpose}`)),
+    [
+      { sessionId: 'fast-session', model: row.id, purpose: null, fast: true, usage: { inputTokens: 1, outputTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0 } },
+      { sessionId: 'fast-session', model: row.id, purpose: 'session-title', fast: false, usage: { inputTokens: 1, outputTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0 } },
+      { sessionId: 'slow-session', model: row.id, purpose: null, fast: false, usage: { inputTokens: 1, outputTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0 } },
+    ],
+  )
+})

@@ -9,3 +9,5 @@
 无需安装 Codex CLI，不读取本机 Codex 登录或浏览器 Cookie。授权仅用于 Host 端调用 ChatGPT 用量接口，不会发出模型请求，也不会改动聊天渠道的登录、模型和 Fast。令牌单独存放在 DSH 凭据库。「断开额度授权」删除本地凭据和当次读数，不撤销现有聊天登录，也不修改 OpenAI 侧的授权设置。卸载前可先断开。
 
 本版只读主额度窗口，不展示 DSH 应用上限、模型专项额度、Credits 或账单统计。读数不保证 DSH 一定能继续请求。浏览器授权和读取参考 Codex 客户端；用量接口不是面向第三方公开承诺的 API，若上游有变可使用 [ChatGPT 官方用量页](https://chatgpt.com/settings/usage)。浏览器回调仅支持 Host 所在设备的回环地址，不收集手动粘贴的授权码。
+
+Host 端同时向同实例插件提供只读服务 `paidaxSubscriptionQuota`（含 `operate` 与 `subscribe` 推送），供 `@paidax/dsh-usage` 等插件联动统计与反推套餐额度，不暴露任何 OAuth 令牌。

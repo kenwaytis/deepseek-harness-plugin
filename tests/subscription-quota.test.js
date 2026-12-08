@@ -190,16 +190,21 @@ test('cancel pending authorization and abort rather than publish a disconnected 
 })
 
 test('register owner Fetch path and read tool with the same safe status, rejecting pasted callback data', async () => {
-  let route, handler, cleanup
+  let route, handler, cleanup, providedName, providedService
   const ctx = {
     credentials: { async readRecord(key) { assert.equal(key, quotaKey); return asRecord() } },
     get(name) { assert.equal(name, 'paidaxChatgpt'); return { operate: async args => { assert.deepEqual(args, { action: 'state' }); return { connected: true } } } },
+    provide(name, service) { providedName = name; providedService = service },
     effect(fn) { cleanup = fn() },
     connection: { fetch: { register(value) { route = value } } },
     inject(names, fn) { assert.deepEqual(names, ['tools']); fn({ effect(run) { run() }, tools: { register(tool) { handler = tool } } }) },
   }
   apply(ctx)
   try {
+    assert.equal(providedName, 'paidaxSubscriptionQuota')
+    assert.equal(typeof providedService.operate, 'function')
+    assert.equal(typeof providedService.subscribe, 'function')
+    await assert.rejects(providedService.operate('authorize'), { code: 'invalidAction' })
     assert.equal(route.path, path)
     const send = (value, type = 'application/json') => route.fetch(new Request('http://test' + path, {
       method: 'POST', headers: { 'content-type': type }, body: JSON.stringify(value),
@@ -216,6 +221,23 @@ test('register owner Fetch path and read tool with the same safe status, rejecti
     assert.equal((await send({ action: 'authorize', callback: 'private' })).status, 400)
     assert.equal((await send({ action: 'state' }, 'text/plain')).status, 415)
   } finally { await cleanup() }
+})
+
+test('subscribe notifies Host listeners on refreshed snapshots and disconnects without leaking tokens', async t => {
+  const f = fixture(t)
+  const snapshots = []
+  const off = f.quota.subscribe(state => snapshots.push(state))
+  await f.quota.operate('refresh')
+  await tick()
+  assert.equal(snapshots.length, 1)
+  assert.equal(snapshots[0].reading.windows[0].remaining, 80)
+  assert.equal('authorizationUrl' in snapshots[0], false)
+  await f.browser('disconnect')
+  await tick()
+  assert.equal(snapshots.length, 2)
+  assert.equal(snapshots[1].connected, false)
+  assert.equal(snapshots[1].reading, null)
+  off()
 })
 
 test('client registers one conversation dock entry with three identical locale key sets', async () => {

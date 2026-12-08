@@ -1,6 +1,6 @@
 {
   "name": "@paidax/dsh-chatgpt",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "ChatGPT subscription channel with session-aware Fast transport",
   "type": "module",
   "main": "./index.js",

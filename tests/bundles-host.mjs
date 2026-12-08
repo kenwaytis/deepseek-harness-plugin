@@ -72,6 +72,7 @@ try {
   assert.equal((await state('paidax-session-delete')).enabled, true)
   assert.equal((await state('paidax-chatgpt/account', { action: 'state' })).connected, false)
   assert.equal((await state('paidax-subscription-quota', { action: 'state' })).channel, 'disconnected')
+  assert.equal((await state('paidax-usage', { action: 'dashboard', range: '30d' })).summary.requests, 0)
   assert.equal((await state('paidax-subagents', { action: 'state' })).subagents.length, 2)
   const { LlmAdapter, createUserMessage } = await import('@deepseek-ai/dsh-llm')
   class Offline extends LlmAdapter {

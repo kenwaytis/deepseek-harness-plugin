@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Usage & Plan Quota",
+    "description": "Track per-model tokens (input, cache read, cache write, output) and costs, show DeepSeek wallet balance, and infer ChatGPT plan equivalent capacity."
+  }
+}

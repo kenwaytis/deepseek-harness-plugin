@@ -40,10 +40,11 @@ async function* classifySubscriptionErrors(stream) {
 }
 
 class SubscriptionAdapter extends PiAiAdapter {
-  constructor(config, requestContext, selectFast) {
+  constructor(config, requestContext, selectFast, onUsage) {
     super(config)
     this.requestContext = requestContext
     this.selectFast = selectFast
+    this.onUsage = onUsage
   }
 
   async *scoped(options, source) {
@@ -51,14 +52,33 @@ class SubscriptionAdapter extends PiAiAdapter {
     // and changing a switch cannot alter an already admitted request.
     const enabled = await this.selectFast(options)
     const iterator = source(options)[Symbol.asyncIterator]()
+    let latestUsage
     try {
       while (true) {
         const next = await this.requestContext.run(enabled, () => iterator.next())
         if (next.done) return
+        if (next.value?.type === 'usage' && next.value.usage) latestUsage = next.value.usage
         yield next.value
       }
     } finally {
       await this.requestContext.run(enabled, () => iterator.return?.())
+      if (latestUsage && this.onUsage) {
+        try {
+          this.onUsage({
+            time: Date.now(),
+            sessionId: options.sessionId ?? null,
+            model: options.model,
+            purpose: options.purpose ?? null,
+            fast: enabled === true,
+            usage: {
+              inputTokens: latestUsage.inputTokens ?? 0,
+              outputTokens: latestUsage.outputTokens ?? 0,
+              cacheReadTokens: latestUsage.cacheReadTokens ?? 0,
+              cacheWriteTokens: latestUsage.cacheWriteTokens ?? 0,
+            },
+          })
+        } catch { /* telemetry listeners stay isolated */ }
+      }
     }
   }
 
@@ -189,7 +209,7 @@ export function subscription(ctx, fast, override = () => undefined,
         (p) => ctx.get('fs')?.processPathFromHostPath(p),
         ref,
       ),
-  }, requestContext, selectFast)
+  }, requestContext, selectFast, event => ctx.emit?.('paidax-chatgpt/usage', event))
   return {
     adapter,
     build,
