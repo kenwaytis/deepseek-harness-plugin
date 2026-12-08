@@ -68,7 +68,7 @@ window.__ModuleLoader__.load({
 .pmc-rail[data-lit=true] .pmc-ink{background:linear-gradient(90deg,var(--blue),var(--violet) 42%,var(--deep) 72%,var(--blue));background-size:196px 100%;animation:pmc-nebula 5s linear infinite}.pmc-rail[data-lit=true] .pmc-ink:before{content:'';position:absolute;inset:0;background:linear-gradient(112deg,transparent 20%,#d8eaff42 43%,#f7ecff70 49%,transparent 65%);background-size:154px 100%;animation:pmc-sweep 3.7s linear infinite}.pmc-rail[data-lit=true] .pmc-knob{background:linear-gradient(90deg,#40367c,#5a4489 42%,#454a9c 68%,#40367c);background-size:122px 100%;animation:pmc-caplight 3.3s linear infinite}
 .pmc-grain{position:absolute;left:0;top:var(--y);width:var(--size);height:var(--size);border-radius:50%;background:white;opacity:var(--alpha);animation:pmc-cross calc(var(--cross) * var(--rate)) linear infinite;animation-delay:calc(-1 * var(--cross) * var(--rate) * var(--phase))}.pmc-grain:nth-child(7n+3):before{content:'';position:absolute;right:40%;top:25%;height:50%;width:8px;background:linear-gradient(90deg,transparent,#e2eaffc4);border-radius:100%}
 @keyframes pmc-cross{from{transform:translate3d(-12px,0,0)}to{transform:translate3d(calc(100cqw + 12px),var(--lift),0)}}@keyframes pmc-nebula{to{background-position:196px 0}}@keyframes pmc-sweep{to{background-position:154px 0}}@keyframes pmc-caplight{to{background-position:122px 0}}
-.pmc-pop{display:flex;flex-direction:column}.pmc-pop>*{flex:none}.pmc-pop[data-side=below] .pmc-disclosure{order:1;border:0;border-top:1px solid var(--dsw-alias-border-l3);margin:9px 0 0;padding:6px 0 0}.pmc-pop[data-side=below] .pmc-model-link .pmc-arrow{rotate:180deg}.pmc-disclosure[hidden]{display:none}.pmc-disclosure{margin-bottom:9px;padding-bottom:6px;border-bottom:1px solid var(--dsw-alias-border-l3)}.pmc-disclosure .pmc-choices{max-height:clamp(40px,calc(var(--pmc-room,440px) - 230px),220px);overscroll-behavior:contain}.pmc-model-link .pmc-arrow{display:inline-block;margin:0 3px 0 6px;transform:rotate(225deg)}.pmc-model-link[aria-expanded=true] .pmc-arrow{transform:rotate(45deg)}
+.pmc-pop{display:flex;flex-direction:column}.pmc-pop>*{flex:none}.pmc-disclosure{display:flex;flex-direction:column;gap:8px;min-height:0}.pmc-disclosure .pmc-choices{max-height:clamp(40px,calc(var(--pmc-room,440px) - 110px),360px);overscroll-behavior:contain}.pmc-model-link.pmc-combined{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;flex:1;padding:6px;border-radius:8px;color:var(--dsw-alias-label-primary)!important;font-size:13px!important}.pmc-combined:hover{background:var(--dsw-alias-interactive-bg-hover)}.pmc-combined-effort{font-weight:600}.pmc-combined-model{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--dsw-alias-label-secondary)}.pmc-model-link .pmc-arrow{display:inline-block;margin:0 3px 0 6px;transform:rotate(-45deg)}
 @media(prefers-reduced-motion:reduce){.pmc-rail *,.pmc-rail *:before{animation-play-state:paused!important}}.pmc-pop[data-saving-effort=true] button:disabled{opacity:1}
 `
     const key = (provider, model) => JSON.stringify([provider, model])
@@ -256,10 +256,9 @@ window.__ModuleLoader__.load({
     }
     function EffortRail({ efforts, index, text, t, ...handlers }) {
       const { count, style } = capsuleMaterial(efforts, index)
-      const width = efforts.reduce((w, e) => Math.max(w, effortText(e.id,t).length * 8 + 14), Math.max(50,t('modelDefault').length * 8 + 14))
-      return h('div', { className: 'pmc-rail', 'data-lit': count > 0, style: { ...style, '--label-width': `${width}px` }, title: `${text} · ${efforts.map(e => effortText(e.id,t)).join(' / ')}` },
+      return h('div', { className: 'pmc-rail', 'data-lit': count > 0, style: { ...style, '--label-width': '30px' }, title: `${text} · ${efforts.map(e => effortText(e.id,t)).join(' / ')}` },
         h('div', { className: 'pmc-track', 'aria-hidden': true }, efforts.map((e,i) => h('i', { key: e.id, className: 'pmc-tick', style: { left: `calc((100% - var(--w)) * ${i/(efforts.length-1)} + var(--w)/2)` } })),
-          h('div', { className: 'pmc-ink' }, dust.slice(0,count).map((s,i) => h('i', { key: i, className: 'pmc-grain', style: s }))), h('span', { className: 'pmc-knob' }, text)),
+          h('div', { className: 'pmc-ink' }, dust.slice(0,count).map((s,i) => h('i', { key: i, className: 'pmc-grain', style: s }))), h('span', { className: 'pmc-knob' })),
         h('input', { className: 'pmc-range', type: 'range', min: 0, max: efforts.length-1, step: 1, value: Math.max(0,index), 'aria-label': t('levels'), 'aria-valuetext': text, ...handlers }))
     }
     // Keep writes ordered. While a request is in flight only the latest released stop matters.
@@ -299,7 +298,7 @@ window.__ModuleLoader__.load({
       const [optimistic, setOptimistic] = useState(null), queued = useRef(null), writingEffort = useRef(false)
       const trigger = useRef(null), pop = useRef(null), alive = useRef(true), busy = useRef(false), loadSeq = useRef(0), dragValue = useRef(null)
       const [placement,setPlacement] = useState(null), modelLink = useRef(null), restoreLink = useRef(false)
-      const returnPaneKey = useRef(null)
+      const returnPaneKey = useRef(null), centeredModel = useRef(false)
       const detail = typeof pane === 'object' ? pane : null
       const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
       const current = open ? (local?.current ?? projected?.next ?? state?.default) : (projected?.next ?? local?.current ?? state?.default)
@@ -356,6 +355,15 @@ window.__ModuleLoader__.load({
       }, [open, pane])
       function backFromDetail() { returnPaneKey.current = detail.key; setPane('strength') }
       function collapseModels() { restoreLink.current = true; setPane('strength'); setQuery('') }
+      function openModels() { centeredModel.current = false; setQuery(''); setPane('models') }
+      useEffect(() => {
+        if (!open || pane !== 'models' || centeredModel.current || !state || !local || query) return
+        const list = pop.current?.querySelector('.pmc-choices'), selected = list?.querySelector('.pmc-choice[aria-pressed="true"]')
+        if (list && selected) {
+          list.scrollTop += selected.getBoundingClientRect().top - list.getBoundingClientRect().top - (list.clientHeight - selected.offsetHeight) / 2
+          centeredModel.current = true
+        }
+      }, [open, pane, state, local, query, current?.provider, current?.model])
       function dismiss() { closeMenu(); trigger.current?.focus({ preventScroll: true }) }
       async function update(input) {
         const isEffort = input.action === 'select' && input.useDefault === false
@@ -378,7 +386,7 @@ window.__ModuleLoader__.load({
       async function show() {
         if (open) { dismiss(); return }
         measure(); restoreLink.current = false; returnPaneKey.current = null
-        setPane(current ? 'strength' : 'models'); setQuery(''); setError(''); setOpen(true)
+        centeredModel.current = false; setPane(current ? 'strength' : 'models'); setQuery(''); setError(''); setOpen(true)
         if (busy.current) return
         setLocal(null)
         const seq = ++loadSeq.current
@@ -420,7 +428,8 @@ window.__ModuleLoader__.load({
           detail ? h(Fragment, null,
             h('div', { className: 'pmc-strength' }, button(`‹ ${t('back')}`, backFromDetail), h('strong', null, detail.title)),
             renderSlot('conversation.input.model.pane', controls, { entryKey: detail.key })) : h(Fragment, null,
-            h('section', { id: `${uid}-models`, className: 'pmc-disclosure', hidden: pane !== 'models', 'aria-label': t('choose') }, pane === 'models' && h(Fragment, null,
+            pane === 'models' ? h('section', { id: `${uid}-models`, className: 'pmc-disclosure', 'aria-label': t('choose') },
+              h('div', { className: 'pmc-strength' }, button(`‹ ${t('back')}`, collapseModels), h('strong', null, t('choose'))),
               h('input', { type: 'search', value: query, onChange: e => setQuery(e.target.value), placeholder: t('search'), 'aria-label': t('search') }),
               h('div', { className: 'pmc-choices' }, state && ordered(state, query).map(row => {
                 const favorite = state.preferences[row.key]?.favorite
@@ -432,22 +441,22 @@ window.__ModuleLoader__.load({
                     onClick: () => update({ action: 'select', provider: row.provider, model: row.id, useDefault: true }) },
                     h('span', { 'aria-hidden': true, style: { width: 12 } }, same(current, { provider: row.provider, model: row.id }) ? '✓' : ''),
                     h('span', { className: 'pmc-grow' }, row.name, favorite && h('span', { className: 'pmc-provider' }, row.providerName))))
-              }), state && !ordered(state, query).length && h('p', { role: 'status', className: 'pmc-muted' }, t('noResults'))))),
-            h('div', { className: 'pmc-strength' },
-              h('button', { type: 'button', ref: modelLink, className: 'pmc-model-link', 'aria-expanded': pane === 'models', 'aria-controls': `${uid}-models`, onClick: () => pane === 'models' ? collapseModels() : setPane('models') }, m?.name ?? t('choose'), h('i', { className: 'pmc-arrow', 'aria-hidden': true })),
-              efforts.length > 0 && button('↺', () => update({ action: 'select', provider: m.provider, model: m.id, useDefault: true }), {
-                className: 'pmc-icon pmc-reset', disabled: locked || pending, 'aria-label': t('reset'), title: `${t('reset')} · ${effortText(preferred(m, state.preferences[m.key]).effort,t)}` })),
-            !m && h('p', { className: 'pmc-muted' }, t('unavailable')),
-            efforts.length === 1 && h('small', null, effortText(efforts[0].id,t)),
-            efforts.length > 1 && h(EffortRail, { efforts, index: preview ?? index, text: effortText(displayed,t), t, disabled: locked || (pending && !savingEffort),
-              onChange: e => { dragValue.current = Number(e.target.value); setPreview(dragValue.current) }, onPointerUp: commit,
-              onPointerCancel: () => { dragValue.current = null; setPreview(null) }, onKeyUp: commit, onBlur: commit }),
-            h('div', { className: 'pmc-divider' }),
+              }), state && !ordered(state, query).length && h('p', { role: 'status', className: 'pmc-muted' }, t('noResults')))) : h(Fragment, null,
             // rc.5 renders the switch inline; alpha.3 opens a keyed native pane.
             renderSlot('conversation.input.model.options', { ...controls, openPane: setPane }),
             m?.supportsFast && h(Switch, { text: t('fast'), checked: local?.fast ?? false, hint: t('fastHint'), disabled: locked || pending || !local || !same(local.current, current),
               onChange: enabled => update({ action: 'fast', provider: m.provider, model: m.id, enabled }) }),
-            button(t('manage'), () => { try { openSettings(); dismiss() } catch (e) { setError(e.message) } }, { className: 'pmc-manage' })),
+            button(t('manage'), () => { try { openSettings(); dismiss() } catch (e) { setError(e.message) } }, { className: 'pmc-manage' }),
+            h('div', { className: 'pmc-divider' }),
+            h('div', { className: 'pmc-strength' },
+              h('button', { type: 'button', ref: modelLink, className: 'pmc-model-link pmc-combined', 'aria-haspopup': 'dialog', onClick: openModels },
+                h('span', { className: 'pmc-combined-effort' }, m ? (efforts.length ? effortText(displayed,t) : 'No reasoning control') : t('unavailable')),
+                h('span', { className: 'pmc-combined-model' }, m?.name ?? t('choose'), h('i', { className: 'pmc-arrow', 'aria-hidden': true }))),
+              efforts.length > 0 && button('↺', () => update({ action: 'select', provider: m.provider, model: m.id, useDefault: true }), {
+                className: 'pmc-icon pmc-reset', disabled: locked || pending, 'aria-label': t('reset'), title: `${t('reset')} · ${effortText(preferred(m, state.preferences[m.key]).effort,t)}` })),
+            efforts.length > 1 && h(EffortRail, { efforts, index: preview ?? index, text: effortText(displayed,t), t, disabled: locked || (pending && !savingEffort),
+              onChange: e => { dragValue.current = Number(e.target.value); setPreview(dragValue.current) }, onPointerUp: commit,
+              onPointerCancel: () => { dragValue.current = null; setPreview(null) }, onKeyUp: commit, onBlur: commit }))),
           error && h('p', { className: 'pmc-error', role: 'alert' }, error)), document.body))
     }
     function source(initial) {

@@ -43,6 +43,15 @@ test('capsule follows the declared stops; labels and particle placement stay ind
   assert.equal(effortText(undefined,()=> 'Default'),'Default')
   for (const k of ['--phase','--y']) assert.equal(new Set(dust.map(p=>p[k])).size,22)
 })
+test('composer uses a separate model pane and centers the selected model on entry', () => {
+  assert.match(source, /pane === 'models' \? h\('section'/)
+  assert.match(source, /centeredModel\.current = false; setQuery\(''\); setPane\('models'\)/)
+  assert.match(source, /list\.scrollTop \+= selected\.getBoundingClientRect\(\)\.top/)
+  assert.match(source, /if \(input\.action === 'select' && pane === 'models'\) collapseModels\(\)/)
+  assert.ok(source.indexOf("renderSlot('conversation.input.model.options', { ...controls, openPane: setPane })") < source.indexOf("className: 'pmc-model-link pmc-combined'"))
+  assert.match(source, /className: 'pmc-combined-effort'.*effortText\(displayed,t\)/)
+  assert.match(source, /h\('span', \{ className: 'pmc-knob' \}\)/)
+})
 test('rapid releases serialize writes, keep the last intent and report failure against the last accepted value', async () => {
   const { drainSelection } = capsuleHelpers(), queue = { current:null }, alive = { current:true }
   const writes = [], accepted = [], errors = [], gates = []
