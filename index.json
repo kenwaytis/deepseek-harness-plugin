@@ -601,6 +601,19 @@
       "author": "paidax",
       "versions": [
         {
+          "version": "0.3.3",
+          "publishTimestamp": 1796698016,
+          "engines": {
+            "dsh": "0.2.2-rc.5 || 0.2.3-alpha.3"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "01d71e549922163dc291cff90cb894eb16ea514b",
+            "path": "plugins/chatgpt"
+          }
+        },
+        {
           "version": "0.3.2",
           "publishTimestamp": 1796642535,
           "engines": {
@@ -720,6 +733,19 @@
       },
       "author": "paidax",
       "versions": [
+        {
+          "version": "0.1.3",
+          "publishTimestamp": 1796698016,
+          "engines": {
+            "dsh": "0.2.2-rc.5 || 0.2.3-alpha.3"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "01d71e549922163dc291cff90cb894eb16ea514b",
+            "path": "plugins/subscription-quota"
+          }
+        },
         {
           "version": "0.1.2",
           "publishTimestamp": 1796646096,
@@ -1324,6 +1350,35 @@
             "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
             "commit": "9989f0b669897f9de4d3c881a0995b15c0d92e9b",
             "path": "plugins/discover-batch-update"
+          }
+        }
+      ]
+    },
+    {
+      "name": "@paidax/dsh-usage",
+      "title": {
+        "en": "Usage & Plan Quota",
+        "zh": "用量与额度统计",
+        "ja": "使用量とプラン残量"
+      },
+      "description": {
+        "en": "Track per-model tokens (input, cache read, cache write, output) and costs, show DeepSeek wallet balance, and infer ChatGPT plan equivalent capacity.",
+        "zh": "统计各模型 Token（区分未缓存输入、缓存读、缓存写与输出）及等效费用，联动 DeepSeek 账户余额并反推 ChatGPT 套餐实际等效额度。",
+        "ja": "モデル別のトークン（入力・キャッシュ読取・キャッシュ書込・出力）と換算コストを集計し、DeepSeek 残高表示と ChatGPT プランの実質容量推定を行います。"
+      },
+      "author": "paidax",
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1796698016,
+          "engines": {
+            "dsh": "0.2.2-rc.5 || 0.2.3-alpha.3"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "01d71e549922163dc291cff90cb894eb16ea514b",
+            "path": "plugins/usage"
           }
         }
       ]
