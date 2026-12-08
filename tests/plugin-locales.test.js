@@ -18,7 +18,7 @@ for (const plugin of index.plugins) {
     const manifest = createRequire(new URL(`../${latest.source.path}/package.json`, import.meta.url))('./package.json')
     assert.equal(manifest.name, plugin.name)
     assert.equal(manifest.version, latest.version)
-    assert.ok(['0.2.2-rc.5', '0.2.2-rc.5 || 0.2.3-alpha.3'].includes(manifest.engines.dsh))
+    assert.equal(manifest.engines.dsh, '0.2.2-rc.5 || 0.2.3-alpha.3')
     assert.equal(latest.engines.dsh, manifest.engines.dsh)
     assert.equal(latest.source.type, 'git')
     assert.match(latest.source.commit, /^[a-f0-9]{40}$/)
