@@ -31,8 +31,16 @@ test('liquid glass is selectable, scoped, and has motion and transparency fallba
 test('liquid glass keeps a continuous canvas and clips content below the header', () => {
   const header = "[data-phase] > [data-slot='conversation.header'] > header:has(> [data-conversation-header-leading])"
   assert.match(client, new RegExp(`${header.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{[^}]*background: transparent;[^}]*border-bottom: 0;`))
-  assert.match(client, /\[data-phase\] > \[data-conversation-content\] \{\s*overflow: clip;/)
+  assert.match(client, /\[data-phase\] > \[data-conversation-content\],\s*body\[data-paidax-liquid-glass\] \[data-phase\] > \[data-slot-factory='conversation\.content'\] > \[data-conversation-content\] \{\s*overflow: clip;/)
   assert.doesNotMatch(client, /background: #d6e5ef;|background: #26384d;/)
+})
+
+test('liquid glass canvas and accessibility fallback target both host DOM shapes', () => {
+  const selector = "[data-phase]:has(> [data-conversation-content], > [data-slot-factory='conversation.content'] > [data-conversation-content])"
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  assert.match(client, new RegExp(`${escaped}\\s*\\{\\s*background-color: #e9eff6;[^}]*animation: paidax-glass-drift`, 's'))
+  assert.match(client, new RegExp(`\\[data-ds-dark-theme\\] ${escaped}\\s*\\{\\s*background-color: #151f30;`))
+  assert.match(client, new RegExp(`@media \\(prefers-reduced-motion: reduce\\), \\(prefers-reduced-transparency: reduce\\), \\(forced-colors: active\\) \\{\\s*body\\[data-paidax-liquid-glass\\] ${escaped} \\{ animation: none;`))
 })
 
 test('liquid glass removes the opaque sticky composer strip without changing its geometry', () => {

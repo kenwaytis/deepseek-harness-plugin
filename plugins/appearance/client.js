@@ -211,13 +211,15 @@ window.__ModuleLoader__.load({
             /* The animated environment stays inside the conversation canvas. Text,
                code, menus and dialogs retain opaque palette tokens. No root-level
                backdrop-filter: fixed popovers must keep their viewport anchor. */
-            body[data-paidax-liquid-glass] [data-phase]:has(> [data-conversation-content]) {
+            /* rc.5 renders content directly; alpha.3 inserts the named Factory
+               root (display: contents). Restrict both shapes to the main panel. */
+            body[data-paidax-liquid-glass] [data-phase]:has(> [data-conversation-content], > [data-slot-factory='conversation.content'] > [data-conversation-content]) {
               background-color: #e9eff6;
               background-image: radial-gradient(ellipse at 18% 5%, #b8d1e1 0%, transparent 42%), radial-gradient(ellipse at 85% 75%, #d4c9db 0%, transparent 43%), linear-gradient(135deg, #dce8f1, #e9eff6 70%);
               background-size: 135% 135%;
               animation: paidax-glass-drift 42s ease-in-out infinite alternate;
             }
-            body[data-paidax-liquid-glass][data-ds-dark-theme] [data-phase]:has(> [data-conversation-content]) {
+            body[data-paidax-liquid-glass][data-ds-dark-theme] [data-phase]:has(> [data-conversation-content], > [data-slot-factory='conversation.content'] > [data-conversation-content]) {
               background-color: #151f30;
               background-image: radial-gradient(ellipse at 18% 5%, #536c96 0%, transparent 40%), radial-gradient(ellipse at 85% 75%, #34536b 0%, transparent 43%), linear-gradient(135deg, #25364e, #151f30 70%);
             }
@@ -240,7 +242,8 @@ window.__ModuleLoader__.load({
               border-bottom: 0;
               box-shadow: none;
             }
-            body[data-paidax-liquid-glass] [data-phase] > [data-conversation-content] {
+            body[data-paidax-liquid-glass] [data-phase] > [data-conversation-content],
+            body[data-paidax-liquid-glass] [data-phase] > [data-slot-factory='conversation.content'] > [data-conversation-content] {
               overflow: clip;
             }
             /* DSH's sticky composer has an opaque base-colour gradient intended
@@ -273,7 +276,7 @@ window.__ModuleLoader__.load({
             }
             @keyframes paidax-glass-drift { from { background-position: 0% 0%; } to { background-position: 100% 100%; } }
             @media (prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active) {
-              body[data-paidax-liquid-glass] [data-phase]:has(> [data-conversation-content]) { animation: none; }
+              body[data-paidax-liquid-glass] [data-phase]:has(> [data-conversation-content], > [data-slot-factory='conversation.content'] > [data-conversation-content]) { animation: none; }
             }
             @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
               body[data-paidax-liquid-glass] [data-composer-card]::before { backdrop-filter: none; }
