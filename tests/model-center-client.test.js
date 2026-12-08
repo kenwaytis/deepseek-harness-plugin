@@ -52,6 +52,13 @@ test('composer uses a separate model pane and centers the selected model on entr
   assert.match(source, /className: 'pmc-combined-effort'.*effortText\(displayed,t\)/)
   assert.match(source, /h\('span', \{ className: 'pmc-knob' \}\)/)
 })
+test('composer omits management, reset and model-pane back buttons while preserving escape and selection', () => {
+  const composer = source.slice(source.indexOf('    function Composer('), source.indexOf('    function source(initial)'))
+  assert.doesNotMatch(composer, /pmc-manage|pmc-reset|button\(`‹ \$\{t\('back'\)\}`, collapseModels\)/)
+  assert.match(composer, /pane === 'models'\) collapseModels\(\)/)
+  assert.match(composer, /if \(input\.action === 'select' && pane === 'models'\) collapseModels\(\)/)
+  assert.match(composer, /button\(`‹ \$\{t\('back'\)\}`, backFromDetail\)/)
+})
 test('rapid releases serialize writes, keep the last intent and report failure against the last accepted value', async () => {
   const { drainSelection } = capsuleHelpers(), queue = { current:null }, alive = { current:true }
   const writes = [], accepted = [], errors = [], gates = []
@@ -91,7 +98,7 @@ function setup() {
   plugin.apply(ctx)
   return { registrations, commands, dictionaries: dictionaries[0], effects, requests, sharedStore, events }
 }
-test('register one models page, composer seat, official options child and shared settings navigation', () => {
+test('register one models page, composer seat and official options child', () => {
   const h = setup()
   const page = h.registrations.find(r => r.options.name === 'settings.section')
   assert.equal(page.options.id, 'models')
@@ -101,8 +108,7 @@ test('register one models page, composer seat, official options child and shared
   assert.equal(composer.options.children['conversation.input.model.pane'].scope, 'session')
   assert.equal(composer.options.inject('child').available, false)
   assert.equal(composer.options.inject('root').available, true)
-  const bridge = h.registrations.find(r => r.options.id === 'paidax-model-center-settings-bridge')
-  assert.equal(bridge.options.store, h.sharedStore)
+  assert.equal(h.registrations.some(r => r.options.id === 'paidax-model-center-settings-bridge'), false)
   assert.equal(h.registrations.some(r => r.options.name === 'root'), false)
   for (const off of h.effects.reverse()) off()
 })

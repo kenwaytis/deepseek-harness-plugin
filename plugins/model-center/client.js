@@ -291,7 +291,7 @@ window.__ModuleLoader__.load({
       const tip = target.closest?.('[role="tooltip"][id]')
       return !!tip && [...(panel?.querySelectorAll('[aria-describedby]') ?? [])].some(el => el.getAttribute('aria-describedby').split(/\s+/).includes(tip.id))
     }
-    function Composer({ sessionId, locked, available, useProjection, useCenter, load, session, select, openSettings, renderSlot, t }) {
+    function Composer({ sessionId, locked, available, useProjection, useCenter, load, session, select, renderSlot, t }) {
       const projected = useProjection('modelSelection'), snapshot = useCenter(s => s), state = snapshot.value
       const [local, setLocal] = useState(null), [pane, setPane] = useState('strength'), [open, setOpen] = useState(false), [query, setQuery] = useState('')
       const [pending, setPending] = useState(false), [error, setError] = useState(''), [preview, setPreview] = useState(null)
@@ -429,7 +429,7 @@ window.__ModuleLoader__.load({
             h('div', { className: 'pmc-strength' }, button(`‹ ${t('back')}`, backFromDetail), h('strong', null, detail.title)),
             renderSlot('conversation.input.model.pane', controls, { entryKey: detail.key })) : h(Fragment, null,
             pane === 'models' ? h('section', { id: `${uid}-models`, className: 'pmc-disclosure', 'aria-label': t('choose') },
-              h('div', { className: 'pmc-strength' }, button(`‹ ${t('back')}`, collapseModels), h('strong', null, t('choose'))),
+              h('strong', null, t('choose')),
               h('input', { type: 'search', value: query, onChange: e => setQuery(e.target.value), placeholder: t('search'), 'aria-label': t('search') }),
               h('div', { className: 'pmc-choices' }, state && ordered(state, query).map(row => {
                 const favorite = state.preferences[row.key]?.favorite
@@ -446,14 +446,11 @@ window.__ModuleLoader__.load({
             renderSlot('conversation.input.model.options', { ...controls, openPane: setPane }),
             m?.supportsFast && h(Switch, { text: t('fast'), checked: local?.fast ?? false, hint: t('fastHint'), disabled: locked || pending || !local || !same(local.current, current),
               onChange: enabled => update({ action: 'fast', provider: m.provider, model: m.id, enabled }) }),
-            button(t('manage'), () => { try { openSettings(); dismiss() } catch (e) { setError(e.message) } }, { className: 'pmc-manage' }),
             h('div', { className: 'pmc-divider' }),
             h('div', { className: 'pmc-strength' },
               h('button', { type: 'button', ref: modelLink, className: 'pmc-model-link pmc-combined', 'aria-haspopup': 'dialog', onClick: openModels },
                 h('span', { className: 'pmc-combined-effort' }, m ? (efforts.length ? effortText(displayed,t) : 'No reasoning control') : t('unavailable')),
-                h('span', { className: 'pmc-combined-model' }, m?.name ?? t('choose'), h('i', { className: 'pmc-arrow', 'aria-hidden': true }))),
-              efforts.length > 0 && button('↺', () => update({ action: 'select', provider: m.provider, model: m.id, useDefault: true }), {
-                className: 'pmc-icon pmc-reset', disabled: locked || pending, 'aria-label': t('reset'), title: `${t('reset')} · ${effortText(preferred(m, state.preferences[m.key]).effort,t)}` })),
+                h('span', { className: 'pmc-combined-model' }, m?.name ?? t('choose'), h('i', { className: 'pmc-arrow', 'aria-hidden': true })))),
             efforts.length > 1 && h(EffortRail, { efforts, index: preview ?? index, text: effortText(displayed,t), t, disabled: locked || (pending && !savingEffort),
               onChange: e => { dragValue.current = Number(e.target.value); setPreview(dragValue.current) }, onPointerUp: commit,
               onPointerCancel: () => { dragValue.current = null; setPreview(null) }, onKeyUp: commit, onBlur: commit }))),
@@ -473,7 +470,7 @@ window.__ModuleLoader__.load({
         const t = ctx.locale.bind(NS)
         const center = source({ value: null, error: '' }), channels = source({ value: null, error: '' }), account = source(null)
         const lifetime = new AbortController()
-        let dead = false, loading, version = 0, channelVersion = 0, managementActions
+        let dead = false, loading, version = 0, channelVersion = 0
         ctx.effect(() => () => { dead = true; lifetime.abort(); version++; channelVersion++ })
         async function post(path, input) {
           const response = await fetch(`/api/paidax-model-center${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input), signal: lifetime.signal })
@@ -543,20 +540,6 @@ window.__ModuleLoader__.load({
           useEffect(() => { if (!explicit) complete() }, [explicit, complete])
           return explicit ? renderSlot('settings.models.sign-in', { complete, useApiKey: () => { complete(); openSection('models') } }) : null
         }))
-        // Share the shell's declared store through a registered contribution;
-        // never reach into its DOM or call a private renderer method.
-        ctx.slots.inject('settings.action', () => ctx.slots.inject('shell.overlay', () => {
-          const owner = ctx.slots.entriesOfSlot('sidebar.settings')[0]
-          if (!owner?.options.store) return () => {}
-          return ctx.slots.register({ name: 'shell.overlay', id: `${NS}-settings-bridge`, store: owner.options.store }, function SettingsBridge({ actions }) {
-            useEffect(() => { managementActions = actions; return () => { if (managementActions === actions) managementActions = undefined } }, [actions])
-            return null
-          })
-        }))
-        const openSettings = () => {
-          if (managementActions) managementActions.openSection('models')
-          else throw Error('Settings navigation is not available')
-        }
         ctx.inject(['commandUi'], scope => {
           scope.effect(() => scope.commandUi.register({
             name: 'model', label: () => t('choose'), description: () => t('subtitle'),
@@ -584,7 +567,7 @@ window.__ModuleLoader__.load({
         ctx.slots.inject('conversation.input.model', () => ctx.slots.register({ name: 'conversation.input.model', priority: -100, locale: NS,
           children: { 'conversation.input.model.options': { kind: 'list', scope: 'session' }, 'conversation.input.model.pane': { kind: 'keyed', scope: 'session' }, 'conversation.input.model.label': { kind: 'single', scope: 'session', inline: true } },
           inject: sessionId => ({ available: ctx.sessions.subagentAddress(sessionId) === undefined,
-            hooks: { center }, load, openSettings,
+            hooks: { center }, load,
             session: () => post('', { action: 'session', sessionId }),
             select: input => post('', { ...input, sessionId }),
           }),
