@@ -29,6 +29,20 @@ function memoryDb() {
   }
 }
 
+test('DeepSeek wallet amounts display two decimal places throughout the dashboard', async () => {
+  const source = await clientSource()
+  const formatter = source.match(/    function fmtWallet\(w\) \{[\s\S]*?\n    \}/)?.[0]
+  assert.ok(formatter)
+  const fmtWallet = runInNewContext(`(${formatter.trim()})`)
+  assert.equal(fmtWallet({ currency: 'CNY', balance: '12.3456789' }), '¥12.35')
+  assert.equal(fmtWallet({ currency: 'USD', balance: '0.001' }), '$0.00')
+  assert.equal(fmtWallet({ currency: 'CNY', balance: 5 }), '¥5.00')
+  assert.equal(fmtWallet({ currency: 'CNY', balance: 'invalid' }), '¥—')
+  assert.match(source, /\[\.\.\.dsNormal, \.\.\.dsBonus\]\.map\(fmtWallet\)/)
+  assert.match(source, /dsNormal\.map\(fmtWallet\)/)
+  assert.match(source, /dsBonus\.map\(fmtWallet\)/)
+})
+
 test('openai-pricing.json stays aligned with @paidax/dsh-chatgpt catalog costs', () => {
   assert.equal(usageOpenAiPricing.source, chatgptCatalog.source)
   assert.deepEqual(

@@ -480,6 +480,11 @@ window.__ModuleLoader__.load({
       return `${symbol}${v.toFixed(digits)}`
     }
 
+    function fmtWallet(w) {
+      const amount = Number(w.balance)
+      return `${w.currency === 'CNY' ? '¥' : '$'}${Number.isFinite(amount) ? amount.toFixed(2) : '—'}`
+    }
+
     function fmtCost(cny, usd, mode = 'both') {
       if (mode === 'cny') return fmtMoneyVal(cny, '¥')
       if (mode === 'usd') return fmtMoneyVal(usd, '$')
@@ -871,7 +876,7 @@ window.__ModuleLoader__.load({
               ds?.balance?.status === 'ready'
                 ? h(Fragment, null,
                   h('div', { className: 'pusg-kpi-val' },
-                    [...dsNormal, ...dsBonus].map(w => `${w.currency === 'CNY' ? '¥' : '$'}${w.balance}`).join(' + ') || '¥0'),
+                    [...dsNormal, ...dsBonus].map(fmtWallet).join(' + ') || '¥0.00'),
                   h('div', { className: 'pusg-muted' }, `${t('dsMonthSpend')}: ${fmtMoneyVal(ds.monthLocalCny, '¥')}`))
                 : h('div', { className: 'pusg-muted' },
                   !ds?.available ? t('dsUnavailable') : ds.status === 'signed-out' ? t('dsSignedOut') : t('dsFailed')))),
@@ -917,9 +922,9 @@ window.__ModuleLoader__.load({
                 ds?.balance?.status === 'ready'
                   ? h('div', { className: 'pusg-kv' },
                     h('span', { className: 'pusg-muted' }, t('dsRecharge')),
-                    h('strong', null, dsNormal.map(w => `${w.currency === 'CNY' ? '¥' : '$'}${w.balance}`).join(', ') || '¥0'),
+                    h('strong', null, dsNormal.map(fmtWallet).join(', ') || '¥0.00'),
                     h('span', { className: 'pusg-muted' }, t('dsBonus')),
-                    h('strong', null, dsBonus.map(w => `${w.currency === 'CNY' ? '¥' : '$'}${w.balance}`).join(', ') || '¥0'),
+                    h('strong', null, dsBonus.map(fmtWallet).join(', ') || '¥0.00'),
                     h('span', { className: 'pusg-muted' }, t('dsMonthSpend')),
                     h('span', null, fmtMoneyVal(ds.monthLocalCny, '¥')))
                   : h('p', { className: 'pusg-muted' },
