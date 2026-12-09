@@ -206,12 +206,25 @@
         "ja": "外観テーマ"
       },
       "description": {
-        "en": "Choose separate light and dark themes, including animated Liquid Glass, for the interface and code highlighting.",
-        "zh": "分别选择浅色和深色主题，包含动态液态玻璃风格，并同步调整代码高亮。",
-        "ja": "ライトとダークのテーマを個別に選べます。動きのある液体ガラスを含み、画面とコードの配色が切り替わります。"
+        "en": "Choose separate light and dark themes, including animated Liquid Glass whose composer card and send action are WebGL glass, for the interface and code highlighting.",
+        "zh": "分别选择浅色和深色主题，包含动态液态玻璃风格：输入卡片和发送按钮使用 WebGL 玻璃，并同步调整代码高亮。",
+        "ja": "ライトとダークのテーマを個別に選べます。動きのある液体ガラス（入力欄と送信ボタンが WebGL のガラス）を含み、画面とコードの配色が切り替わります。"
       },
       "author": "paidax",
       "versions": [
+        {
+          "version": "0.1.13",
+          "publishTimestamp": 1796808565,
+          "engines": {
+            "dsh": "0.2.2-rc.5 || 0.2.3-alpha.3"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "c442a7567d65475df77f017100d8ba3f82ee514a",
+            "path": "plugins/appearance"
+          }
+        },
         {
           "version": "0.1.12",
           "publishTimestamp": 1796694823,
