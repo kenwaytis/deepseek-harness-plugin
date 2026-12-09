@@ -59,3 +59,45 @@ test('tide palette is selectable, scoped and cleaned up with reduced-motion supp
     assert.ok(client.includes(part), `missing ${part}`)
   }
 })
+
+test('liquid glass mounts the kit on the composer hosts without taking over submit', () => {
+  for (const part of [
+    '// >>> liquid-glass vendor', '// <<< liquid-glass vendor',
+    'const liquidGlass = (function (module, exports, require)',
+    'bilalgursen/liquid-glass', 'activateGlass()', 'glass?.release()', 'glass?.refresh()',
+    'data-paidax-glass-card', 'data-paidax-glass-send', 'button[aria-busy]',
+    "matchMedia('(prefers-reduced-transparency: reduce)')", "matchMedia('(forced-colors: active)')",
+    "glass-measure",
+  ]) {
+    assert.ok(client.includes(part), `missing ${part}`)
+  }
+  // The host keeps its own submit action: the glass only measures and repaints.
+  assert.doesNotMatch(client, /addEventListener\(["'`]click/)
+  assert.doesNotMatch(client, /\.click\(\)/)
+})
+
+test('the composer glass draws its own edge and shadow over the cleared host', () => {
+  assert.match(client, /\[data-paidax-glass-card\]\[data-glass-ready\] \{\s*box-shadow: 0 10px 30px [^!]+!important;/)
+  assert.match(client, /\[data-ds-dark-theme\] \[data-paidax-glass-card\]\[data-glass-ready\] \{\s*box-shadow: 0 12px 34px [^!]+!important;/)
+  assert.match(client, /\[data-paidax-glass-card\]\[data-glass-ready\]::before \{ backdrop-filter: none; \}/)
+  assert.match(client, /\[data-paidax-glass-send\]\[data-glass-tone='dark'\] \{ color: #fff; \}/)
+  assert.match(client, /\[data-paidax-glass-send\]\[data-glass-tone='light'\] \{ color: var\(--dsw-alias-label-primary\); \}/)
+})
+
+test('the vendored glass kit ships with its upstream license', () => {
+  const license = readFileSync(new URL('../plugins/appearance/liquid-glass/LICENSE', import.meta.url), 'utf8')
+  assert.match(license, /MIT License/)
+  const manifest = JSON.parse(readFileSync(new URL('../plugins/appearance/package.json', import.meta.url), 'utf8'))
+  assert.ok(manifest.files.includes('liquid-glass/LICENSE'), 'the package must publish the kit license')
+  for (const source of ['engine.ts', 'dom-snapshot.ts', 'glass-layer.tsx']) {
+    const text = readFileSync(new URL(`../plugins/appearance/liquid-glass/${source}`, import.meta.url), 'utf8')
+    assert.match(text, /MIT — https:\/\/github\.com\/bilalgursen\/liquid-glass|COPY (THIS FILE|VERBATIM)/, `${source} lost its upstream notice`)
+  }
+})
+
+test('the embedded glass bundle uses the shell module table instead of a global React', () => {
+  assert.ok(client.includes('require("react/jsx-runtime")'), 'JSX must compile against react/jsx-runtime')
+  assert.ok(client.includes('require("react-dom/client")'))
+  assert.ok(client.includes('require("react")'))
+  assert.doesNotMatch(client, /\bReact\.createElement/)
+})
