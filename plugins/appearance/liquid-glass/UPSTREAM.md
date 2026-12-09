@@ -6,6 +6,11 @@
 - Local addition: `enhance.js`, which mounts the kit's glass on the composer card and its
   send action
 
+React 19 empties a container when a second root renders into it. The enhancement therefore
+inserts a surface element of its own into the composer card and the send action and renders
+into that surface; mounting a root on the host element itself removed the composer's own
+children (verified in Chromium).
+
 `client.js` embeds the bundled kit between the `liquid-glass vendor` markers, because a
 client plugin ships one browser bundle and cannot import sibling files. After changing
 anything here, rebuild it (needs esbuild; the pinned version is fetched through `npx`):

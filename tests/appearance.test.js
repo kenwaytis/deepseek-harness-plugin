@@ -65,7 +65,7 @@ test('liquid glass mounts the kit on the composer hosts without taking over subm
     '// >>> liquid-glass vendor', '// <<< liquid-glass vendor',
     'const liquidGlass = (function (module, exports, require)',
     'bilalgursen/liquid-glass', 'activateGlass()', 'glass?.release()', 'glass?.refresh()',
-    'data-paidax-glass-card', 'data-paidax-glass-send', 'button[aria-busy]',
+    'data-paidax-glass-card', 'data-paidax-glass-send', 'data-paidax-glass-surface', 'button[aria-busy]',
     "matchMedia('(prefers-reduced-transparency: reduce)')", "matchMedia('(forced-colors: active)')",
     "glass-measure",
   ]) {
@@ -77,11 +77,28 @@ test('liquid glass mounts the kit on the composer hosts without taking over subm
 })
 
 test('the composer glass draws its own edge and shadow over the cleared host', () => {
-  assert.match(client, /\[data-paidax-glass-card\]\[data-glass-ready\] \{\s*box-shadow: 0 10px 30px [^!]+!important;/)
-  assert.match(client, /\[data-ds-dark-theme\] \[data-paidax-glass-card\]\[data-glass-ready\] \{\s*box-shadow: 0 12px 34px [^!]+!important;/)
-  assert.match(client, /\[data-paidax-glass-card\]\[data-glass-ready\]::before \{ backdrop-filter: none; \}/)
-  assert.match(client, /\[data-paidax-glass-send\]\[data-glass-tone='dark'\] \{ color: #fff; \}/)
-  assert.match(client, /\[data-paidax-glass-send\]\[data-glass-tone='light'\] \{ color: var\(--dsw-alias-label-primary\); \}/)
+  assert.match(client, /\[data-paidax-glass-card\]:has\(\[data-paidax-glass-surface\]\[data-glass-ready\]\) \{\s*background: transparent !important;/)
+  assert.match(client, /\[data-paidax-glass-card\]:has\(\[data-paidax-glass-surface\]\[data-glass-ready\]\) \{\s*[^}]*box-shadow: 0 10px 30px [^!]+!important;/)
+  assert.match(client, /\[data-ds-dark-theme\] \[data-paidax-glass-card\]:has\(\[data-paidax-glass-surface\]\[data-glass-ready\]\) \{\s*box-shadow: 0 12px 34px [^!]+!important;/)
+  assert.match(client, /\[data-paidax-glass-card\]:has\(\[data-paidax-glass-surface\]\[data-glass-ready\]\)::before \{ backdrop-filter: none; \}/)
+  assert.match(client, /\[data-paidax-glass-send\]:has\(\[data-paidax-glass-surface\]\[data-glass-tone='dark'\]\) \{ color: #fff; \}/)
+  assert.match(client, /\[data-paidax-glass-send\]:has\(\[data-paidax-glass-surface\]\[data-glass-tone='light'\]\) \{ color: var\(--dsw-alias-label-primary\); \}/)
+  assert.match(client, /\[data-paidax-glass-send\]:disabled \[data-paidax-glass-surface\] \{ pointer-events: none; \}/)
+})
+
+test('the glass gets a surface of its own and never a root on the host element', () => {
+  // React 19 empties a container when a second root renders into it: the composer card's
+  // own children would go with it. The enhancement must mount into a surface it inserts.
+  const source = readFileSync(new URL('../plugins/appearance/liquid-glass/enhance.js', import.meta.url), 'utf8')
+  assert.match(source, /createRoot\(surface\)/)
+  assert.doesNotMatch(source, /createRoot\(host\)/, 'the host element must never be a root container')
+  assert.match(source, /host\.insertBefore\(surface, host\.firstChild\)/)
+  assert.match(source, /record\.surface\?\.remove\(\)/)
+  assert.match(source, /except: '\[data-paidax-glass-card\]'/)
+  assert.match(source, /except: '\[data-paidax-glass-send\]'/)
+  // The generated bundle carries that surface (minified names, so match the markers).
+  assert.ok(client.includes('data-paidax-glass-surface'))
+  assert.ok(client.includes('insertBefore'))
 })
 
 test('the vendored glass kit ships with its upstream license', () => {

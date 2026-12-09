@@ -3,13 +3,17 @@
 // The kit in this directory is vendored unmodified from
 // https://github.com/bilalgursen/liquid-glass at commit 54339a3 (MIT, see LICENSE) and
 // bundled into client.js by scripts/build-appearance-glass.js between the
-// "liquid-glass vendor" markers. GlassLayer measures the element it is rendered into and
-// draws behind that element's content, so this module mounts one React root on each host
-// the palette owns: the composer card and its send action. Nothing is replaced: both hosts
-// keep their own content, focus, shortcuts and submit handling.
+// "liquid-glass vendor" markers.
+//
+// GlassLayer measures the element it renders into and draws behind that element's content,
+// so every glass needs a host element of its own. It must NOT be the composer card or its
+// send button: React 19 empties a container when a second root renders into it, which would
+// remove the host's own children (the draft, the buttons) on mount. This module therefore
+// inserts a surface element of its own into each host and renders the glass into that
+// surface, leaving the host's children, focus, shortcuts and submit handling untouched.
 //
 // Glass draws nothing before its first frame, and nothing at all without WebGL2, so the
-// palette's CSS look stays until [data-glass-ready] appears on the host.
+// palette's CSS look stays until [data-glass-ready] appears on the surface.
 
 import { createElement as h } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -19,7 +23,7 @@ import { GlassLayer } from './glass-layer'
 // Copied from glass-card.tsx (CARD_OPTICS, DARK), where the kit's own card preset lives:
 // a radial bend close to the rim, a frosted and slightly saturated backdrop under a heavy
 // tint, and no line at the edge of light glass. The drop shadow is CSS in that preset, so
-// this module draws none and the theme supplies one for [data-glass-ready].
+// this module draws none and the theme supplies one for the ready composer.
 const CARD_OPTICS = {
   bendMode: 'radial',
   borderColor: '#000000',
@@ -66,6 +70,8 @@ const CARD_PROPS = {
   // A card holds content: it does not swell under the pointer and is not dragged.
   swell: false,
   pull: false,
+  // The card paints itself; what it bends is what lies behind it, not its own content.
+  except: '[data-paidax-glass-card]',
   optics: { ...CARD_OPTICS, dark: { ...CARD_DARK } },
 }
 
@@ -76,14 +82,37 @@ const SEND_PROPS = {
   tint: 0.3,
   blur: 0,
   pull: false,
+  // The action paints itself: the glass bends the card behind it.
+  except: '[data-paidax-glass-send]',
 }
 
+const SURFACE_MARK = 'data-paidax-glass-surface'
 const CARD_MARK = 'data-paidax-glass-card'
 const SEND_MARK = 'data-paidax-glass-send'
 
+/** The element the glass draws into, inside the host and never the host itself. */
+function createSurface(isCard) {
+  const surface = document.createElement('span')
+  surface.setAttribute(SURFACE_MARK, '')
+  surface.setAttribute('data-glass-host', '')
+  // The kit's own host rule is `position: relative`; an absolutely positioned surface
+  // covers the card or the round button and takes the host's corners.
+  surface.style.cssText = [
+    'position: absolute',
+    'inset: 0',
+    'display: block',
+    'z-index: -1',
+    'border-radius: inherit',
+    // The draft keeps the pointer on the card; on the send action the glass takes the
+    // press, and its events bubble to the button that owns submit.
+    `pointer-events: ${isCard ? 'none' : 'auto'}`,
+  ].join('; ')
+  return surface
+}
+
 /** Ask a mounted glass to measure and repaint on its next frame. */
-function measure(host) {
-  host.dispatchEvent(new Event('glass-measure'))
+function measure(record) {
+  record.surface?.dispatchEvent(new Event('glass-measure'))
 }
 
 /**
@@ -104,14 +133,23 @@ function findSend(card) {
 /** Mount the kit's glass on one host and keep it measuring while the host changes. */
 function mount(host, kind, record) {
   const isCard = kind === 'card'
-  host.setAttribute('data-glass-host', '')
+  const surface = createSurface(isCard)
   host.setAttribute(isCard ? CARD_MARK : SEND_MARK, '')
-  record.root = createRoot(host)
-  record.root.render(h(GlassLayer, isCard ? CARD_PROPS : SEND_PROPS))
+  host.insertBefore(surface, host.firstChild)
+  record.surface = surface
+  try {
+    record.root = createRoot(surface)
+    record.root.render(h(GlassLayer, isCard ? CARD_PROPS : SEND_PROPS))
+  } catch {
+    // A host that cannot take the glass keeps its own look: nothing stays behind.
+    surface.remove()
+    host.removeAttribute(isCard ? CARD_MARK : SEND_MARK)
+    return
+  }
   // The composer grows with the draft, and the card moves as the window resizes.
   if (typeof ResizeObserver === 'function') {
-    record.observer = new ResizeObserver(() => measure(host))
-    record.observer.observe(host)
+    record.observer = new ResizeObserver(() => measure(record))
+    record.observer.observe(surface)
   }
   // What the card bends scrolls under it, and the send action bends the card: repaint both
   // once per frame while the conversation scrolls.
@@ -123,7 +161,7 @@ function mount(host, kind, record) {
       queued = true
       requestAnimationFrame(() => {
         queued = false
-        measure(host)
+        measure(record)
       })
     }
     scroller.addEventListener('scroll', onScroll, { passive: true })
@@ -133,12 +171,12 @@ function mount(host, kind, record) {
   // that drift, so there is nothing to follow.
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     record.timer = setInterval(() => {
-      if (document.visibilityState === 'visible') measure(host)
+      if (document.visibilityState === 'visible') measure(record)
     }, 900)
   }
 }
 
-/** Let go of one host: the kit's own cleanup runs on unmount and the marks come off. */
+/** Let go of one host: the kit's own cleanup runs on unmount and our surface comes off. */
 function release(host, record) {
   record.observer?.disconnect()
   if (record.timer !== undefined) clearInterval(record.timer)
@@ -149,8 +187,12 @@ function release(host, record) {
       // A host torn down under us must not stop the rest of the cleanup.
     }
   }
-  record.root?.unmount()
-  host.removeAttribute('data-glass-host')
+  try {
+    record.root?.unmount()
+  } catch {
+    // A root whose first frame failed can refuse to unmount; the surface still comes off.
+  }
+  record.surface?.remove()
   host.removeAttribute(CARD_MARK)
   host.removeAttribute(SEND_MARK)
 }
@@ -174,7 +216,7 @@ export function activateGlass() {
       }
       state.card = card
       if (card) {
-        const record = { root: null, observer: null, cleanups: [], timer: undefined }
+        const record = { root: null, surface: null, observer: null, cleanups: [], timer: undefined }
         records.set(card, record)
         mount(card, 'card', record)
       }
@@ -186,7 +228,7 @@ export function activateGlass() {
       }
       state.send = send
       if (send) {
-        const record = { root: null, observer: null, cleanups: [], timer: undefined }
+        const record = { root: null, surface: null, observer: null, cleanups: [], timer: undefined }
         records.set(send, record)
         mount(send, 'send', record)
       }
@@ -194,9 +236,13 @@ export function activateGlass() {
   }
 
   function ensure() {
-    const card = document.querySelector('[data-composer-card]')
-    if (state.card && !state.card.isConnected) attach(null, null)
-    attach(card, card ? findSend(card) : null)
+    try {
+      const card = document.querySelector('[data-composer-card]')
+      if (state.card && !state.card.isConnected) attach(null, null)
+      attach(card, card ? findSend(card) : null)
+    } catch {
+      // The composer is the Host's: a failed enhancement never propagates into it.
+    }
   }
 
   function releaseAll() {
@@ -225,7 +271,7 @@ export function activateGlass() {
   session = {
     handle: {
       refresh() {
-        for (const host of records.keys()) measure(host)
+        for (const record of records.values()) measure(record)
       },
       release() {
         if (state.observer) state.observer.disconnect()
