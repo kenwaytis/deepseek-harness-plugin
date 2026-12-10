@@ -146,7 +146,7 @@ function registerRead(ctx) {
   ctx.tools.register(
     defineTool2({
       name: "read",
-      description: "\u8BFB\u53D6 UTF-8 \u6587\u672C\u539F\u6587\uFF0C\u4E0D\u9644\u52A0\u884C\u53F7\u3002\u5DF2\u77E5\u6587\u4EF6\u7528 read\uFF0C\u6309\u8DEF\u5F84\u6216\u5185\u5BB9\u5B9A\u4F4D\u7528 glob/grep\u3002",
+      description: "\u8BFB\u53D6 UTF-8 \u6587\u672C\u539F\u6587\uFF0C\u4E0D\u9644\u52A0\u884C\u53F7\u3002",
       parameters: {
         file_path: { type: "string", required: true },
         offset: { type: "integer", description: "\u8D77\u59CB\u884C\uFF0C\u4ECE 1 \u5F00\u59CB\u3002" },

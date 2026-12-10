@@ -70,7 +70,7 @@ dsh plugin --profile desktop add --ignore-scripts "$PWD/artifacts/paidax-dsh-app
 
 模式 ID 固定为 `paidax`。正文 `read` 无逐行编号，分页时提示下次 offset；图像仍用 `read_image`。`edit(file_path, edits: [{oldText,newText}, …])` 在同一份原文上精确匹配，每项须唯一、不重叠；预检后按文件版本一次提交，失配、冲突或拒权均不写入。沿用 Desktop 阅读/差异卡片和 AGENTS.md 发现机制。
 
-Linux/macOS 使用独立 bash，Windows 使用独立 pwsh；只有显式后台才生成需跟踪的后台任务，前台超时终止。其他常用能力复用原生 `write`、`glob`、`grep`、jobs、提问、Skills、网页和 Todo。`todo_read` 来自独立 Todo 插件；网页工具仍受提供方就绪状态控制，已配置 MCP 按宿主规则生效。此模式不注册子代理、goal、定时任务、文件交付或插件管理，也不影响原生模式。停用或卸载前如需恢复旧 `paidax` 会话，应保留或重新启用同 ID 的模式。
+Linux/macOS 使用独立 bash，Windows 使用独立 pwsh；只有显式后台才生成需跟踪的后台任务，前台超时终止。其他常用能力复用原生 `write`、jobs、提问、Skills、网页和 Todo；文件与内容检索交给 shell，不再提供 `glob`/`grep` 工具。`rg` 为可选项：Linux 用包管理器安装，Windows 11 可用 `winget install BurntSushi.ripgrep.MSVC`；未安装时模型使用系统 `grep`/`find` 或 `Select-String`/`Get-ChildItem`。`todo_read` 来自独立 Todo 插件；网页工具仍受提供方就绪状态控制，已配置 MCP 按宿主规则生效。此模式不注册子代理、goal、定时任务、文件交付或插件管理，也不影响原生模式。停用或卸载前如需恢复旧 `paidax` 会话，应保留或重新启用同 ID 的模式。
 
 ### 模型能力
 

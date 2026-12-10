@@ -128,7 +128,7 @@ try {
   console.log('Paidax tools:', paidax)
   assert.deepEqual(
     paidax,
-    'ask_user_question bash edit glob grep job_kill job_list job_output read read_image skill todo_read todo_write web_fetch web_search write'
+    'ask_user_question bash edit job_kill job_list job_output read read_image skill todo_read todo_write web_fetch web_search write'
       .replace(' bash ', process.platform === 'win32' ? ' pwsh ' : ' bash ')
       .split(' ')
       .concat(allPlugins ? ['set_appearance_palette', 'delegate_subagent', 'list_subagent_presets'] : [])

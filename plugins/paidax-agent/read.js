@@ -14,7 +14,7 @@ export function registerRead(ctx) {
     defineTool({
       name: 'read',
       description:
-        '读取 UTF-8 文本原文，不附加行号。已知文件用 read，按路径或内容定位用 glob/grep。',
+        '读取 UTF-8 文本原文，不附加行号。',
       parameters: {
         file_path: { type: 'string', required: true },
         offset: { type: 'integer', description: '起始行，从 1 开始。' },

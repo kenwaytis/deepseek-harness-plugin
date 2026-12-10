@@ -31,9 +31,6 @@
             config: { read: false, edit: false, write: true, readImage: true, applyPatch: false }
           - id: paidax-files
             name: '@paidax/dsh-agent'
-          - id: fs-search
-            name: '@deepseek-ai/dsh-tool-fs-search'
-            config: { sampleOverCapGlobResults: false }
           - id: skill-filesystem
             name: '@deepseek-ai/dsh-skill-filesystem'
             config:
