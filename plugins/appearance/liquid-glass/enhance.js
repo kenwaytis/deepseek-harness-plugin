@@ -42,15 +42,18 @@ const CARD_OPTICS = {
   outlineColor: '#000000',
   outlineAlpha: 0.1,
   outlineWidth: 1,
-  rim: 1.5,
-  bevel: 1.4,
-  fresnel: 1.8,
-  inner: 1.6,
-  reflection: 1.4,
-  caustic: 1.5,
-  shadow: 1.5,
+  // The kit's inner shading darkens a band just inside the rim (the left most of all) and its
+  // top reflection dims the top; on a wide, short composer that reads as a dark frame around a
+  // white box. The composer keeps only the light that is added to the glass (rim line, fresnel,
+  // caustic) and a trace of top reflection, and the drop shadow outside it.
+  inner: 0,
+  reflection: 0.25,
+  rim: 1.2,
+  fresnel: 1.2,
+  caustic: 0.8,
+  shadow: 1.3,
   shadowSoftness: 1.2,
-  mirror: 1.4,
+  mirror: 1.2,
 }
 
 // Tint and frost: light enough that the conversation shows through and bends at the rim.

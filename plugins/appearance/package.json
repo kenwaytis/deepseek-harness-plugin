@@ -1,6 +1,6 @@
 {
   "name": "@paidax/dsh-appearance",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "description": "Choose light and dark DSH themes, including Liquid Glass with a refracting composer",
   "type": "module",
   "exports": {

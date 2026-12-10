@@ -93,6 +93,10 @@ test('the composer glass is the "water" lens and the send action a tinted blue o
   assert.match(source, /bendDepth: 1/)
   assert.match(source, /light: 1/)
   assert.match(source, /cursorLight: true/)
+  // The kit's inner shading and top reflection darken the glass; with them amplified a wide,
+  // short composer reads as a dark frame around a white box.
+  assert.match(source, /inner: 0/)
+  assert.match(source, /reflection: 0\.25/)
   assert.match(source, /const CARD_TINT = 0\.44/)
   assert.match(source, /const CARD_BLUR = 4/)
   assert.match(source, /tint: 0\.42/)
