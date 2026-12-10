@@ -1,5 +1,11 @@
 // plugins/paidax-agent/read.js
-import { defineTool as defineTool2 } from "@deepseek-ai/dsh-tools";
+import { basename as basename2, extname as extname2 } from "node:path";
+import {
+  defineTool as defineTool3,
+  ToolArgsError as ToolArgsError3,
+  ToolContextUnavailableError as ToolContextUnavailableError2
+} from "@deepseek-ai/dsh-tools";
+import { AttachmentError as AttachmentError2 } from "@deepseek-ai/dsh-attachment";
 
 // ../deepseek-harness/packages/fs/tool-fs/src/read.ts
 import { ToolArgsError, defineTool } from "@deepseek-ai/dsh-tools";
@@ -141,98 +147,372 @@ function parseReadArgs(args, maxLimit) {
   return { filePath: args.file_path, offset, limit };
 }
 
+// ../deepseek-harness/packages/fs/tool-fs/src/read-image.ts
+import { basename, extname } from "node:path";
+import { AttachmentError } from "@deepseek-ai/dsh-attachment";
+import { defineTool as defineTool2, ToolArgsError as ToolArgsError2, ToolContextUnavailableError } from "@deepseek-ai/dsh-tools";
+import { assertNever } from "@deepseek-ai/dsh-util-values";
+
+// ../deepseek-harness/packages/fs/tool-fs/src/image-error.ts
+import { HarnessError } from "@deepseek-ai/dsh-error";
+var ImageInputError = class extends HarnessError {
+  code;
+  /**
+   * @param message - model-facing refusal naming the path and the safe next step.
+   * @param code - stable failure code.
+   * @param options - standard `cause` chaining.
+   */
+  constructor(message, code, options) {
+    super(message, code, options);
+    this.name = "ImageInputError";
+    this.code = code;
+  }
+};
+
+// ../deepseek-harness/packages/fs/tool-fs/src/read-image.ts
+import { brandString } from "@deepseek-ai/dsh-brand";
+var IMAGE_EXTENSIONS = {
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".gif": "image/gif"
+};
+var PNG_SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
+var JPEG_SIGNATURE = [255, 216, 255];
+function matchesBytes(data, offset, expected) {
+  if (data.byteLength < offset + expected.length) return false;
+  return expected.every((byte, index) => data[offset + index] === byte);
+}
+function matchesAscii(data, offset, value) {
+  if (data.byteLength < offset + value.length) return false;
+  for (let index = 0; index < value.length; index += 1) {
+    if (data[offset + index] !== value.charCodeAt(index)) return false;
+  }
+  return true;
+}
+function sniffImageMediaType(data) {
+  if (matchesBytes(data, 0, PNG_SIGNATURE)) return "image/png";
+  if (matchesBytes(data, 0, JPEG_SIGNATURE)) return "image/jpeg";
+  if (matchesAscii(data, 0, "GIF87a") || matchesAscii(data, 0, "GIF89a")) return "image/gif";
+  if (matchesAscii(data, 0, "RIFF") && matchesAscii(data, 8, "WEBP")) return "image/webp";
+  return void 0;
+}
+function imageMediaTypeForPath(filePath) {
+  return IMAGE_EXTENSIONS[extname(filePath).toLowerCase()];
+}
+async function assertImageCapableRoute(ctx, exec, requestedPath) {
+  const routed = exec.agent?.session.requestHeader()?.config;
+  const provider = routed?.provider ?? exec.agent?.options.provider;
+  const model = routed?.model ?? exec.agent?.options.model;
+  const llm = ctx.get("llm");
+  if (provider === void 0 || model === void 0 || llm === void 0) {
+    throw new ToolContextUnavailableError(`cannot read "${requestedPath}" as an image: the current model route could not be resolved`);
+  }
+  const active = await llm.resolveModelInfo(provider, model, exec.signal);
+  if (active.inputModalities === void 0 || !active.inputModalities.includes("image")) {
+    throw new ImageInputError(
+      `cannot read "${requestedPath}" as an image: model "${model}" does not declare image input; switch to an image-capable model to read images`,
+      "MODEL_DOES_NOT_SUPPORT_IMAGES"
+    );
+  }
+}
+function imageRefFromValue(image) {
+  return {
+    attachmentId: brandString(image.attachmentId),
+    mediaType: image.mediaType,
+    bytes: image.bytes,
+    width: image.width,
+    height: image.height,
+    ...image.name === void 0 ? {} : { name: image.name },
+    ...image.originalDimensions === void 0 ? {} : {
+      originalDimensions: { ...image.originalDimensions }
+    }
+  };
+}
+function formatImageReadOutput(displayPath, image) {
+  let scaled = "";
+  if (image.originalDimensions !== void 0) {
+    const x = (image.originalDimensions.width / image.width).toFixed(2);
+    const y = (image.originalDimensions.height / image.height).toFixed(2);
+    const advice = x === y ? `multiply coordinates by ${x}` : `multiply x coordinates by ${x} and y coordinates by ${y}`;
+    scaled = ` (downscaled from ${image.originalDimensions.width}x${image.originalDimensions.height} px; ${advice} to locate features in the original file)`;
+  }
+  return `<path>${displayPath}</path>
+<type>image</type>
+<content>
+${image.mediaType} image, ${image.width}x${image.height} px, ${image.bytes} bytes${scaled}
+</content>`;
+}
+
 // plugins/paidax-agent/read.js
+var IMAGE_SNIFF_BYTES = 12;
+var TEXT_VALUE = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    path: { type: "string", required: true },
+    offset: { type: "integer", required: true },
+    totalLines: { type: "integer", required: true },
+    finalNewline: { type: "boolean", required: true },
+    lines: {
+      type: "array",
+      required: true,
+      items: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          number: { type: "integer", required: true },
+          text: { type: "string", required: true }
+        }
+      }
+    }
+  }
+};
+var IMAGE_VALUE = {
+  type: "object",
+  additionalProperties: false,
+  required: true,
+  properties: {
+    attachmentId: { type: "string", required: true },
+    mediaType: {
+      type: "string",
+      enum: ["image/png", "image/jpeg", "image/webp", "image/gif"],
+      required: true
+    },
+    bytes: { type: "integer", required: true },
+    width: { type: "integer", required: true },
+    height: { type: "integer", required: true },
+    name: { type: "string" },
+    originalDimensions: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        width: { type: "integer", required: true },
+        height: { type: "integer", required: true }
+      }
+    }
+  }
+};
+var IMAGE_RESULT = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    path: { type: "string", required: true },
+    image: IMAGE_VALUE
+  }
+};
+function assertDeploymentAccepts(attachments, mediaType, displayPath) {
+  if (!attachments.imageLimits.mediaTypes.includes(mediaType))
+    throw new ImageInputError(
+      `cannot read "${displayPath}": ${mediaType} images are not accepted by this deployment`,
+      "IMAGE_UNSUPPORTED_FORMAT"
+    );
+}
+function imageSaveDetail(error, attachments, { extension, mediaType, sniffed }) {
+  switch (error.code) {
+    case "IMAGE_DIMENSION_TOO_LARGE":
+      return `at least one image side exceeds the ${attachments.imageLimits.maxImageDimension}px limit; downscale the image and read the smaller copy`;
+    case "IMAGE_TOO_MANY_PIXELS":
+      return `the image exceeds the ${attachments.imageLimits.maxImagePixels}-pixel decoded-size limit; downscale the image and read the smaller copy`;
+    case "IMAGE_TOO_LARGE":
+    case "IMAGES_TOO_LARGE":
+      return "the image cannot be stored within the deployment's byte limits; downscale the image and read the smaller copy";
+    case "UNSUPPORTED_IMAGE_TYPE":
+      return `${mediaType} images are not accepted by this deployment`;
+    case "INVALID_IMAGE":
+      return "the bytes do not decode as a supported PNG/JPEG/WebP/GIF image; the file may be truncated or corrupt";
+    case "IMAGE_TYPE_MISMATCH":
+      return sniffed ? `the file signature claims ${mediaType}, but the bytes decode as a different image format; the file may be corrupt` : `the ${extension} extension declares ${mediaType}, but the bytes use a different image format; rename the file to match its actual format if it is PNG/JPEG/WebP/GIF, or convert it to one of those formats`;
+    case "ATTACHMENT_WRITE_FAILED":
+      return /16-bit PNG/iu.test(error.message) ? "the 16-bit PNG could not be converted to the normalized 8-bit sRGB form; convert it to an 8-bit PNG/JPEG/WebP and retry" : void 0;
+    default:
+      return void 0;
+  }
+}
+function imageSaveFailure(error, attachments, facts) {
+  if (!(error instanceof AttachmentError2)) return error;
+  const detail = imageSaveDetail(error, attachments, facts);
+  return detail === void 0 ? error : new AttachmentError2(
+    `cannot read "${facts.displayPath}": ${detail}`,
+    error.code,
+    { cause: error }
+  );
+}
 function registerRead(ctx) {
+  async function readImage(exec, filePath, declared, resolved) {
+    const attachments = ctx.get("attachments");
+    if (attachments === void 0)
+      throw new ToolContextUnavailableError2(
+        `cannot read "${filePath}" as an image: no attachment service is mounted`
+      );
+    if (declared !== void 0) {
+      assertDeploymentAccepts(attachments, declared, filePath);
+      await assertImageCapableRoute(ctx, exec, filePath);
+    } else {
+      await assertImageCapableRoute(ctx, exec, filePath);
+      assertDeploymentAccepts(
+        attachments,
+        resolved.mediaType,
+        resolved.target.displayPath
+      );
+    }
+    const { target, info } = resolved ?? await resolveRegularReadTarget(ctx, exec, filePath);
+    const byteCap = Math.min(
+      attachments.imageLimits.maxImageBytes,
+      attachments.imageLimits.maxMessageImageBytes
+    );
+    const data = await ctx.fs.readBytes(target, exec.signal, byteCap);
+    const mediaType = declared ?? sniffImageMediaType(data);
+    if (mediaType === void 0)
+      throw new ImageInputError(
+        `cannot read "${target.displayPath}": the file content is not a supported image format; read accepts PNG/JPEG/WebP/GIF images`,
+        "IMAGE_UNSUPPORTED_FORMAT"
+      );
+    let ref;
+    try {
+      ref = await attachments.saveImage({
+        data,
+        mediaType,
+        name: basename2(target.displayPath)
+      });
+    } catch (error) {
+      throw imageSaveFailure(error, attachments, {
+        displayPath: target.displayPath,
+        extension: extname2(filePath).toLowerCase(),
+        mediaType,
+        sniffed: declared === void 0
+      });
+    }
+    ctx.emit(
+      "fs/observed",
+      target,
+      { kind: "present", version: info.version },
+      exec
+    );
+    return {
+      path: ctx.fs.processPath(target),
+      image: {
+        attachmentId: ref.attachmentId,
+        mediaType: ref.mediaType,
+        bytes: ref.bytes,
+        width: ref.width,
+        height: ref.height,
+        ...ref.name === void 0 ? {} : { name: ref.name },
+        ...ref.originalDimensions === void 0 ? {} : { originalDimensions: { ...ref.originalDimensions } }
+      }
+    };
+  }
+  async function readText(exec, input, target, info) {
+    const { offset, limit } = input;
+    const chunks = info.size === void 0 || info.size >= STREAM_MIN_SIZE ? await ctx.fs.streamText(target, exec.signal) : [await ctx.fs.readText(target, exec.signal)];
+    let finalNewline = false;
+    async function* observedChunks() {
+      for await (const chunk of chunks) {
+        if (chunk.length) finalNewline = chunk.endsWith("\n");
+        yield chunk;
+      }
+    }
+    const { lines, totalLines } = await buildWindow(
+      observedChunks(),
+      {
+        offset,
+        limit,
+        maxBytes: READ_MAX_BYTES,
+        maxLineLength: READ_MAX_LINE_LENGTH
+      },
+      target.displayPath
+    );
+    ctx.emit(
+      "fs/observed",
+      target,
+      { kind: "present", version: info.version },
+      exec
+    );
+    return {
+      path: ctx.fs.processPath(target),
+      offset,
+      totalLines,
+      lines,
+      finalNewline
+    };
+  }
   ctx.tools.register(
-    defineTool2({
+    defineTool3({
       name: "read",
-      description: "\u8BFB\u53D6 UTF-8 \u6587\u672C\u539F\u6587\uFF0C\u4E0D\u9644\u52A0\u884C\u53F7\u3002",
+      description: "\u8BFB\u53D6\u6587\u4EF6\u5185\u5BB9\uFF1A\u6587\u672C\u6309 UTF-8 \u539F\u6587\u8FD4\u56DE\uFF08\u4E0D\u5206\u9875\u7F16\u53F7\uFF0C\u8D85\u51FA\u4E0A\u9650\u65F6\u5728\u672B\u5C3E\u63D0\u793A\u4E0B\u4E00\u6B21 offset\uFF09\uFF0C\u56FE\u7247\uFF08PNG/JPEG/WebP/GIF\uFF09\u8FD4\u56DE\u56FE\u50CF\u672C\u8EAB\u5E76\u6309\u9700\u81EA\u52A8\u7F29\u653E\uFF0C\u4E0D\u8981\u4E3A\u6B64\u5B89\u88C5\u56FE\u50CF\u5E93\u6216\u751F\u6210\u7F29\u7565\u56FE\u3002",
       parameters: {
         file_path: { type: "string", required: true },
-        offset: { type: "integer", description: "\u8D77\u59CB\u884C\uFF0C\u4ECE 1 \u5F00\u59CB\u3002" },
+        offset: {
+          type: "integer",
+          description: "\u6587\u672C\u6587\u4EF6\u7684\u8D77\u59CB\u884C\uFF0C\u4ECE 1 \u5F00\u59CB\uFF1B\u56FE\u7247\u5FFD\u7565\u6B64\u53C2\u6570\u3002"
+        },
         limit: {
           type: "integer",
-          description: `\u6700\u591A\u8BFB\u53D6\u7684\u884C\u6570\uFF0C\u9ED8\u8BA4 ${READ_LIMIT}\u3002`
+          description: `\u6587\u672C\u6587\u4EF6\u6700\u591A\u8BFB\u53D6\u7684\u884C\u6570\uFF0C\u9ED8\u8BA4 ${READ_LIMIT}\uFF1B\u56FE\u7247\u5FFD\u7565\u6B64\u53C2\u6570\u3002`
         }
       },
       isConcurrencySafe: () => true,
       async execute(args, exec) {
-        const { filePath, offset, limit } = parseReadArgs(args, READ_LIMIT);
+        const filePath = args.file_path;
+        if (filePath.trim().length === 0)
+          throw new ToolArgsError3(["file_path must be a non-empty string"]);
+        const declared = imageMediaTypeForPath(filePath);
+        if (declared !== void 0) return readImage(exec, filePath, declared);
+        const input = parseReadArgs(args, READ_LIMIT);
         const { target, info } = await resolveRegularReadTarget(
           ctx,
           exec,
           filePath
         );
-        const chunks = info.size === void 0 || info.size >= STREAM_MIN_SIZE ? await ctx.fs.streamText(target, exec.signal) : [await ctx.fs.readText(target, exec.signal)];
-        let finalNewline = false;
-        async function* observedChunks() {
-          for await (const chunk of chunks) {
-            if (chunk.length) finalNewline = chunk.endsWith("\n");
-            yield chunk;
-          }
+        if (info.size === void 0 || info.size > 0) {
+          const magic = await ctx.fs.readByteRange(
+            target,
+            { offset: 0, length: IMAGE_SNIFF_BYTES },
+            exec.signal
+          );
+          const mediaType = sniffImageMediaType(magic);
+          if (mediaType !== void 0)
+            return readImage(exec, filePath, void 0, {
+              target,
+              info,
+              mediaType
+            });
         }
-        const { lines, totalLines } = await buildWindow(
-          observedChunks(),
-          {
-            offset,
-            limit,
-            maxBytes: READ_MAX_BYTES,
-            maxLineLength: READ_MAX_LINE_LENGTH
-          },
-          target.displayPath
-        );
-        ctx.emit(
-          "fs/observed",
-          target,
-          { kind: "present", version: info.version },
-          exec
-        );
-        return {
-          path: ctx.fs.processPath(target),
-          offset,
-          totalLines,
-          lines,
-          finalNewline
-        };
+        return readText(exec, input, target, info);
       },
       output: {
-        schema: {
-          type: "object",
-          additionalProperties: false,
-          properties: {
-            path: { type: "string", required: true },
-            offset: { type: "integer", required: true },
-            totalLines: { type: "integer", required: true },
-            finalNewline: { type: "boolean", required: true },
-            lines: {
-              type: "array",
-              required: true,
-              items: {
-                type: "object",
-                additionalProperties: false,
-                properties: {
-                  number: { type: "integer", required: true },
-                  text: { type: "string", required: true }
-                }
-              }
-            }
-          }
-        },
-        render: (_args, { lines, totalLines, finalNewline }) => {
-          const end = lines.at(-1)?.number ?? 0;
-          const body = lines.map((line) => line.text).join("\n");
+        schema: { oneOf: [TEXT_VALUE, IMAGE_RESULT] },
+        render: (_args, value) => {
+          if ("image" in value)
+            return [
+              {
+                type: "text",
+                text: formatImageReadOutput(value.path, value.image)
+              },
+              { type: "image", attachment: imageRefFromValue(value.image) }
+            ];
+          const end = value.lines.at(-1)?.number ?? 0;
+          const body = value.lines.map((line) => line.text).join("\n");
           return [
             {
               type: "text",
-              text: end < totalLines ? `${body}
+              text: end < value.totalLines ? `${body}
 
-[\u5171 ${totalLines} \u884C\uFF1B\u4F7F\u7528 offset=${end + 1} \u7EE7\u7EED\u8BFB\u53D6]` : body + (finalNewline ? "\n" : "")
+[\u5171 ${value.totalLines} \u884C\uFF1B\u4F7F\u7528 offset=${end + 1} \u7EE7\u7EED\u8BFB\u53D6]` : body + (value.finalNewline ? "\n" : "")
             }
           ];
         },
-        presentationMeta: (_args, { path, offset, lines, totalLines }) => {
-          const lang = readLangHintForPath(path);
-          return { path, offset, lines, totalLines, ...lang ? { lang } : {} };
+        presentationMeta: (_args, value) => {
+          if ("image" in value) return { path: value.path };
+          const lang = readLangHintForPath(value.path);
+          return {
+            path: value.path,
+            offset: value.offset,
+            lines: value.lines,
+            totalLines: value.totalLines,
+            ...lang ? { lang } : {}
+          };
         }
       },
       presentCall: ({ file_path }) => ({
@@ -250,11 +530,11 @@ function registerRead(ctx) {
 }
 
 // plugins/paidax-agent/edit.js
-import { defineTool as defineTool3, ToolArgsError as ToolArgsError3 } from "@deepseek-ai/dsh-tools";
+import { defineTool as defineTool4, ToolArgsError as ToolArgsError5 } from "@deepseek-ai/dsh-tools";
 import { FsError as FsError5 } from "@deepseek-ai/dsh-fs";
 
 // ../deepseek-harness/packages/fs/tool-fs/src/sandbox.ts
-import { ToolArgsError as ToolArgsError2 } from "@deepseek-ai/dsh-tools";
+import { ToolArgsError as ToolArgsError4 } from "@deepseek-ai/dsh-tools";
 import { ESCALATION_TARGETS, approveEscalation, escalationHintMarker, sandboxDenialMarker, sandboxPermissionsDescription, validateEscalationArgs } from "@deepseek-ai/dsh-sandbox";
 import { FsError as FsError3 } from "@deepseek-ai/dsh-fs";
 var FsSandboxController = class {
@@ -308,7 +588,7 @@ var FsSandboxController = class {
    */
   async resolvePolicy(toolName, args, exec) {
     if (this.escalationModes.length === 0 && (args.sandbox_permissions !== void 0 || (args.justification ?? "").trim() !== "")) {
-      throw new ToolArgsError2(["sandbox_permissions and justification are not available in this composition (no sandboxing filesystem to escalate)"]);
+      throw new ToolArgsError4(["sandbox_permissions and justification are not available in this composition (no sandboxing filesystem to escalate)"]);
     }
     const standingPolicy = this.policy?.resolve({ ...exec.agent ? { session: exec.agent.session } : {} });
     if (args.sandbox_permissions !== void 0 && args.sandbox_permissions === standingPolicy?.mode) return standingPolicy;
@@ -800,7 +1080,7 @@ function applyBatch(original, edits) {
 function registerEdit(ctx) {
   const sandbox = new FsSandboxController(ctx);
   ctx.tools.register(
-    defineTool3({
+    defineTool4({
       name: "edit",
       description: "\u5C40\u90E8\u4FEE\u6539\u540C\u4E00\u6587\u4EF6\u3002\u6BCF\u4E2A oldText \u5FC5\u987B\u552F\u4E00\u5339\u914D\u8C03\u7528\u524D\u7684\u539F\u6587\uFF0C\u5404\u6BB5\u4E0D\u80FD\u91CD\u53E0\uFF1B\u5168\u90E8\u6821\u9A8C\u6210\u529F\u624D\u5199\u5165\u4E00\u6B21\u3002\u5B8C\u6574\u91CD\u5199\u7528 write\u3002",
       parameters: {
@@ -853,7 +1133,7 @@ function registerEdit(ctx) {
           try {
             after = applyBatch(before, args.edits);
           } catch (err) {
-            throw new ToolArgsError3([err.message]);
+            throw new ToolArgsError5([err.message]);
           }
           const saved = await ctx.fs.writeText(
             target,

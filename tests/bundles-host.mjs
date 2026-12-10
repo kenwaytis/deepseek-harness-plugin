@@ -5,10 +5,34 @@ import { mkdtemp, mkdir, readdir, readFile, realpath, rm, symlink, writeFile } f
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { tmpdir } from 'node:os'
+import { crc32, deflateSync } from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 
 const require = createRequire(import.meta.url)
 const installAnchor = require.resolve('@deepseek-ai/dsh/package.json')
+
+/** Smallest valid truecolour PNG, so the image branch sees real decodable bytes. */
+function png(width, height) {
+  const chunk = (type, data) => {
+    const length = Buffer.alloc(4)
+    length.writeUInt32BE(data.length)
+    const body = Buffer.concat([Buffer.from(type, 'ascii'), data])
+    const crc = Buffer.alloc(4)
+    crc.writeUInt32BE(crc32(body) >>> 0)
+    return Buffer.concat([length, body, crc])
+  }
+  const header = Buffer.alloc(13)
+  header.writeUInt32BE(width, 0)
+  header.writeUInt32BE(height, 4)
+  header[8] = 8
+  header[9] = 2
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(Buffer.alloc(height * (1 + width * 3)))),
+    chunk('IEND', Buffer.alloc(0)),
+  ])
+}
 const root = fileURLToPath(new URL('../plugins/', import.meta.url))
 const home = await mkdtemp(join(await realpath(tmpdir()), 'paidax-bundles-host-'))
 const dir = join(home, 'profiles', 'validation')
@@ -76,16 +100,19 @@ try {
   assert.equal((await state('paidax-subagents', { action: 'state' })).subagents.length, 2)
   const { LlmAdapter, createUserMessage } = await import('@deepseek-ai/dsh-llm')
   class Offline extends LlmAdapter {
-    async listModels(provider) { return [{ provider, id: 'probe', name: 'Probe' }] }
-    async resolveModel(provider, id) { return { provider, id, name: 'Probe', contextWindow: 128000 } }
+    async listModels(provider) { return [{ provider, id: 'probe', name: 'Probe' }, { provider, id: 'text-only', name: 'Text only' }] }
+    async resolveModel(provider, id) {
+      return { provider, id, name: 'Probe', contextWindow: 128000,
+        inputModalities: id === 'text-only' ? ['text'] : ['text', 'image'] }
+    }
     async *stream() { yield { type: 'finish', reason: { kind: 'stop' } } }
   }
   ctx.llm.registerAdapter(['offline-probe'], new Offline())
   const cwd = await mkdtemp(join(home, 'work-'))
   await writeFile(join(cwd, 'probe.txt'), 'original\n')
-  const start = (preset) => ctx.agents.create({
+  const start = (preset, model = 'probe') => ctx.agents.create({
     sessionId: `probe-${preset}`, meta: { cwd, agentPreset: preset },
-    agentOptions: { provider: 'offline-probe', model: 'probe' },
+    agentOptions: { provider: 'offline-probe', model },
     setup: async c => { await ctx.agentPresets.mount(c, preset) },
   })
   const call = async (agent, name, args) => (await ctx.tools.execute({ agent,
@@ -94,12 +121,36 @@ try {
   })).results[0].result
   const paidax = await start('paidax')
   try {
+    assert.equal(ctx.tools.get('read_image', paidax.agent), undefined, 'read must be the only file reader')
     const read = await call(paidax.agent, 'read', { file_path: 'probe.txt' })
     assert.equal(read.content[0].text, 'original\n')
     const edit = await call(paidax.agent, 'edit', { file_path: 'probe.txt', edits: [{ oldText: 'original', newText: 'adapted' }] })
     assert.equal(edit.isError, false, JSON.stringify(edit))
     assert.equal(await readFile(join(cwd, 'probe.txt'), 'utf8'), 'adapted\n')
+    // One reader returns text or the image itself, chosen from the bytes.
+    await writeFile(join(cwd, 'probe.png'), png(4, 3))
+    await writeFile(join(cwd, 'extensionless'), png(2, 2))
+    const image = await call(paidax.agent, 'read', { file_path: 'probe.png' })
+    assert.equal(image.isError, false, JSON.stringify(image))
+    assert.deepEqual(image.content.map(block => block.type), ['text', 'image'])
+    assert.match(image.content[0].text, /^<path>[^\n]+<\/path>\n<type>image<\/type>\n<content>\nimage\/png image, 4x3 px, \d+ bytes\n<\/content>$/su)
+    assert.equal(image.content[1].attachment.mediaType, 'image/png')
+    assert.equal(image.meta.path, image.value.path)
+    assert.equal(ctx.tools.get('read', paidax.agent).presentResult({ file_path: 'probe.png' }, image), undefined)
+    const sniffed = await call(paidax.agent, 'read', { file_path: 'extensionless' })
+    assert.equal(sniffed.isError, false, JSON.stringify(sniffed))
+    assert.deepEqual(sniffed.content.map(block => block.type), ['text', 'image'])
+    const paged = await call(paidax.agent, 'read', { file_path: 'probe.png', offset: 9, limit: 2 })
+    assert.equal(paged.isError, false, JSON.stringify(paged))
+    assert.deepEqual(paged.content.map(block => block.type), ['text', 'image'])
   } finally { await paidax.dispose() }
+  // A route without image input refuses the image branch and keeps text reads.
+  const textOnly = await start('paidax-text-only', 'text-only')
+  try {
+    assert.equal((await call(textOnly.agent, 'read', { file_path: 'probe.png' })).error?.info?.code,
+      'MODEL_DOES_NOT_SUPPORT_IMAGES')
+    assert.equal((await call(textOnly.agent, 'read', { file_path: 'probe.txt' })).isError, false)
+  } finally { await textOnly.dispose() }
   // `grep` and `glob` share one native registration plugin. Selecting only
   // grep must hide its sibling from both model input and direct dispatch.
   const updated = await state('paidax-subagents', { action: 'create', revision: 1,

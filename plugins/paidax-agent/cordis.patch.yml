@@ -28,7 +28,7 @@
             name: '@deepseek-ai/dsh-tool-jobs'
           - id: fs
             name: '@deepseek-ai/dsh-tool-fs'
-            config: { read: false, edit: false, write: true, readImage: true, applyPatch: false }
+            config: { read: false, edit: false, write: true, readImage: false, applyPatch: false }
           - id: paidax-files
             name: '@paidax/dsh-agent'
           - id: skill-filesystem

@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
 import { randomUUID } from 'node:crypto'
+import { crc32, deflateSync } from 'node:zlib'
 
 const home = await realpath(process.env.DSH_HOME),
   rel = relative(await realpath(tmpdir()), home)
@@ -17,6 +18,29 @@ const installAnchor = resolve(
   process.argv[2],
   'node_modules/@deepseek-ai/dsh/package.json',
 )
+
+/** Smallest valid truecolour PNG, so the image branch sees real decodable bytes. */
+function png(width, height) {
+  const chunk = (type, data) => {
+    const length = Buffer.alloc(4)
+    length.writeUInt32BE(data.length)
+    const body = Buffer.concat([Buffer.from(type, 'ascii'), data])
+    const crc = Buffer.alloc(4)
+    crc.writeUInt32BE(crc32(body) >>> 0)
+    return Buffer.concat([length, body, crc])
+  }
+  const header = Buffer.alloc(13)
+  header.writeUInt32BE(width, 0)
+  header.writeUInt32BE(height, 4)
+  header[8] = 8
+  header[9] = 2
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(Buffer.alloc(height * (1 + width * 3)))),
+    chunk('IEND', Buffer.alloc(0)),
+  ])
+}
 const hostImport = (id) =>
   import(pathToFileURL(createRequire(installAnchor).resolve(id)))
 const { loadProfileDirectory, loadLayeredEnv } = await hostImport(
@@ -44,10 +68,16 @@ const cwd = await mkdtemp(join(home, 'work-'))
 const requests = []
 class Offline extends LlmAdapter {
   async listModels(provider) {
-    return [{ provider, id: 'probe', name: 'probe' }]
+    return [
+      { provider, id: 'probe', name: 'probe' },
+      { provider, id: 'text-only', name: 'text only' },
+    ]
   }
   async resolveModel(provider, model) {
-    return { provider, id: model, name: model, contextWindow: 128000 }
+    return {
+      provider, id: model, name: model, contextWindow: 128000,
+      inputModalities: model === 'text-only' ? ['text'] : ['text', 'image'],
+    }
   }
   async *stream(request) {
     requests.push(request)
@@ -57,11 +87,11 @@ class Offline extends LlmAdapter {
     yield { type: 'finish', reason: { kind: 'stop' } }
   }
 }
-async function agent(preset) {
+async function agent(preset, model = 'probe') {
   const handle = await ctx.agents.create({
     sessionId: `session-${randomUUID()}`,
     meta: { cwd, agentPreset: preset },
-    agentOptions: { provider: 'paidax-probe', model: 'probe' },
+    agentOptions: { provider: 'paidax-probe', model },
     setup: (c) => ctx.agentPresets.mount(c, preset).then(() => undefined),
   })
   return handle.agent
@@ -128,7 +158,7 @@ try {
   console.log('Paidax tools:', paidax)
   assert.deepEqual(
     paidax,
-    'ask_user_question bash edit job_kill job_list job_output read read_image skill todo_read todo_write web_fetch web_search write'
+    'ask_user_question bash edit job_kill job_list job_output read skill todo_read todo_write web_fetch web_search write'
       .replace(' bash ', process.platform === 'win32' ? ' pwsh ' : ' bash ')
       .split(' ')
       .concat(allPlugins ? ['set_appearance_palette', 'delegate_subagent', 'list_subagent_presets'] : [])
@@ -191,6 +221,32 @@ try {
   assert.equal(ctx.tools.get('edit', a).presentResult(args, good).card, 'diff')
   const full = await call(a, 'read', { file_path: path })
   assert.equal(full.content[0].text, 'a\nb: first\n\nend\n')
+  // The same tool returns the image itself when the bytes are an image, and
+  // refuses on a route without image input while text reads keep working.
+  assert.equal(ctx.tools.get('read_image', a), undefined)
+  const shot = 'nested/pic.png'
+  await writeFile(join(cwd, shot), png(4, 3))
+  await writeFile(join(cwd, 'nested/extensionless'), png(2, 2))
+  const image = await call(a, 'read', { file_path: shot })
+  assert.equal(image.isError, false, JSON.stringify(image))
+  assert.deepEqual(image.content.map((block) => block.type), ['text', 'image'])
+  assert.match(
+    image.content[0].text,
+    /^<path>[^\n]+<\/path>\n<type>image<\/type>\n<content>\nimage\/png image, 4x3 px, \d+ bytes\n<\/content>$/su,
+  )
+  assert.equal(image.content[1].attachment.mediaType, 'image/png')
+  assert.equal(image.meta.path, image.value.path)
+  assert.equal(ctx.tools.get('read', a).presentResult({ file_path: shot }, image), undefined)
+  const sniffed = await call(a, 'read', { file_path: 'nested/extensionless' })
+  assert.equal(sniffed.isError, false, JSON.stringify(sniffed))
+  assert.deepEqual(sniffed.content.map((block) => block.type), ['text', 'image'])
+  const paged = await call(a, 'read', { file_path: shot, offset: 9, limit: 2 })
+  assert.equal(paged.isError, false, JSON.stringify(paged))
+  assert.deepEqual(paged.content.map((block) => block.type), ['text', 'image'])
+  const textOnly = await agent('paidax', 'text-only')
+  const deniedImage = await call(textOnly, 'read', { file_path: shot })
+  assert.equal(deniedImage.error?.info?.code, 'MODEL_DOES_NOT_SUPPORT_IMAGES')
+  assert.equal((await call(textOnly, 'read', { file_path: path })).isError, false)
   const current = await readFile(dest, 'utf8')
   const target = await ctx.fs.resolve(dest)
   const { version } = await ctx.fs.stat(target)
