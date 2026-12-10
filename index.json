@@ -48,6 +48,17 @@
       "author": "paidax",
       "versions": [
         {
+          "version": "0.1.8",
+          "publishTimestamp": 1796881752,
+          "engines": { "dsh": "0.2.2-rc.5 || 0.2.3-alpha.3" },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "c897e5f64f6f9f61b3500f32bc6221a7520917e2",
+            "path": "plugins/hero-openai"
+          }
+        },
+        {
           "version": "0.1.7",
           "publishTimestamp": 1796881253,
           "engines": { "dsh": "0.2.2-rc.5 || 0.2.3-alpha.3" },
