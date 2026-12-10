@@ -76,14 +76,29 @@ test('liquid glass mounts the kit on the composer hosts without taking over subm
   assert.doesNotMatch(client, /\.click\(\)/)
 })
 
-test('the composer glass draws its own edge and shadow over the cleared host', () => {
+test('the composer glass clears the host fill once its surface has painted', () => {
   assert.match(client, /\[data-paidax-glass-card\]:has\(\[data-paidax-glass-surface\]\[data-glass-ready\]\) \{\s*background: transparent !important;/)
-  assert.match(client, /\[data-paidax-glass-card\]:has\(\[data-paidax-glass-surface\]\[data-glass-ready\]\) \{\s*[^}]*box-shadow: 0 10px 30px [^!]+!important;/)
-  assert.match(client, /\[data-ds-dark-theme\] \[data-paidax-glass-card\]:has\(\[data-paidax-glass-surface\]\[data-glass-ready\]\) \{\s*box-shadow: 0 12px 34px [^!]+!important;/)
+  assert.match(client, /\[data-paidax-glass-card\]:has\(\[data-paidax-glass-surface\]\[data-glass-ready\]\) \{\s*[^}]*box-shadow: none !important;/)
   assert.match(client, /\[data-paidax-glass-card\]:has\(\[data-paidax-glass-surface\]\[data-glass-ready\]\)::before \{ backdrop-filter: none; \}/)
-  assert.match(client, /\[data-paidax-glass-send\]:has\(\[data-paidax-glass-surface\]\[data-glass-tone='dark'\]\) \{ color: #fff; \}/)
-  assert.match(client, /\[data-paidax-glass-send\]:has\(\[data-paidax-glass-surface\]\[data-glass-tone='light'\]\) \{ color: var\(--dsw-alias-label-primary\); \}/)
+  assert.match(client, /\[data-paidax-glass-send\]:has\(\[data-paidax-glass-surface\]\[data-glass-ready\]\) \{\s*background: transparent !important;/)
+  assert.match(client, /\[data-paidax-glass-card\] \{ position: relative; \}/)
   assert.match(client, /\[data-paidax-glass-send\]:disabled \[data-paidax-glass-surface\] \{ pointer-events: none; \}/)
+})
+
+test('the composer glass is the "water" lens and the send action a tinted blue one', () => {
+  const source = readFileSync(new URL('../plugins/appearance/liquid-glass/enhance.js', import.meta.url), 'utf8')
+  // The chosen look: a radial lens that shows the conversation bending at the rim.
+  assert.match(source, /bendMode: 'radial'/)
+  assert.match(source, /refraction: 3/)
+  assert.match(source, /bendDepth: 1/)
+  assert.match(source, /light: 1/)
+  assert.match(source, /cursorLight: true/)
+  assert.match(source, /const CARD_TINT = 0\.44/)
+  assert.match(source, /const CARD_BLUR = 4/)
+  assert.match(source, /tint: 0\.42/)
+  // The action keeps the semantic primary fill: tinted glass, painted in that blue.
+  assert.match(source, /material: 'tinted'/)
+  assert.match(source, /background: var\(--dsw-alias-button-info-fill\)/)
 })
 
 test('the glass gets a surface of its own and never a root on the host element', () => {

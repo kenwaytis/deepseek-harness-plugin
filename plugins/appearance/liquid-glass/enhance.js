@@ -20,39 +20,47 @@ import { createRoot } from 'react-dom/client'
 
 import { GlassLayer } from './glass-layer'
 
-// Copied from glass-card.tsx (CARD_OPTICS, DARK), where the kit's own card preset lives:
-// a radial bend close to the rim, a frosted and slightly saturated backdrop under a heavy
-// tint, and no line at the edge of light glass. The drop shadow is CSS in that preset, so
-// this module draws none and the theme supplies one for the ready composer.
+// The composer's glass: a radial lens that bends what lies behind it, lit at the rim and
+// following the pointer, over a light tint so the draft stays readable. Chosen from a
+// rendered comparison of the kit's two directions at three strengths ("water, strong").
 const CARD_OPTICS = {
   bendMode: 'radial',
-  borderColor: '#000000',
-  borderAlpha: 0,
-  borderWidth: 0.95,
+  bendDepth: 1,
+  bendCurve: 6.5,
+  refraction: 3,
+  dispersion: 0.45,
+  frostEdge: 1.5,
+  saturation: 1.7,
+  light: 1,
+  cursorLight: true,
+  // Over a plain stretch of the page there is little to bend, so the rim carries the look:
+  // a hairline just inside it, a faint dark line on the edge, and more rim light, inner
+  // shading, fresnel, top reflection, caustic and shadow than the kit's card preset.
+  borderColor: '#ffffff',
+  borderAlpha: 0.42,
+  borderWidth: 1,
   outlineColor: '#000000',
-  outlineAlpha: 0,
-  outlineWidth: 0.1,
-  frostMix: 1,
-  frostEdge: 1,
-  saturation: 1.5,
-  refraction: 1,
-  bendDepth: 0.7,
-  bendCurve: 12,
-  dispersion: 0,
-  magnify: 0,
-  light: 0,
-  cursorLight: false,
-  shadow: 0,
+  outlineAlpha: 0.1,
+  outlineWidth: 1,
+  rim: 1.5,
+  bevel: 1.4,
+  fresnel: 1.8,
+  inner: 1.6,
+  reflection: 1.4,
+  caustic: 1.5,
+  shadow: 1.5,
+  shadowSoftness: 1.2,
+  mirror: 1.4,
 }
 
-// The card's tint and frost: heavy enough that a draft reads over whatever scrolls under it.
-const CARD_TINT = 0.8
-const CARD_BLUR = 7
+// Tint and frost: light enough that the conversation shows through and bends at the rim.
+const CARD_TINT = 0.44
+const CARD_BLUR = 4
 // Dark glass takes its own tint colour. The palette's raised dark surface is a deep navy,
-// so the tint keeps that hue instead of the kit's neutral grey, with a softer white rim.
+// so the tint keeps that hue instead of the kit's neutral grey, with a soft white rim.
 const CARD_DARK = {
   tintColor: '#1b273a',
-  tint: 0.72,
+  tint: 0.42,
   borderColor: '#ffffff',
   borderAlpha: 0.32,
   outlineColor: '#000000',
@@ -75,12 +83,10 @@ const CARD_PROPS = {
   optics: { ...CARD_OPTICS, dark: { ...CARD_DARK } },
 }
 
-// Clear glass on the send action: the kit's own button preset (layer defaults), still under
-// the pointer, so the arrow keeps its place while the glass answers the press.
+// The send action is tinted glass in the button's own primary fill: the kit paints the
+// glass in that colour and adds its light and shadow, so the action keeps its meaning.
 const SEND_PROPS = {
-  material: 'clear',
-  tint: 0.3,
-  blur: 0,
+  material: 'tinted',
   pull: false,
   // The action paints itself: the glass bends the card behind it.
   except: '[data-paidax-glass-send]',
@@ -106,7 +112,10 @@ function createSurface(isCard) {
     // The draft keeps the pointer on the card; on the send action the glass takes the
     // press, and its events bubble to the button that owns submit.
     `pointer-events: ${isCard ? 'none' : 'auto'}`,
-  ].join('; ')
+    // Tinted glass is painted in its host's own fill, so the action's glass carries the
+    // semantic primary colour (the button itself lets its fill go once this has drawn).
+    isCard ? '' : 'background: var(--dsw-alias-button-info-fill)',
+  ].filter(Boolean).join('; ')
   return surface
 }
 
