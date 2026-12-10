@@ -12,7 +12,7 @@ window.__ModuleLoader__.load({
     const css = `
 [data-composer-seat] [class*="_headline"]:has([data-paidax-openai-hero]) > [class*="_titleGroup"] { display: none; }
 [data-paidax-openai-hero] { display: inline-flex; align-items: center; justify-content: center; gap: 10px; max-width: 100%; }
-[data-paidax-openai-title] { white-space: normal; text-align: center; }
+[data-paidax-openai-title] { white-space: normal; text-align: center; font-weight: 600; letter-spacing: -0.01em; }
 `
     function Hero({ size = 34, t }) {
       return h(Fragment, null,

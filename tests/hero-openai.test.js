@@ -31,6 +31,7 @@ test('hero uses the logo slot and hides the host title and badge', async () => {
   assert.match(css, /:has\(\[data-paidax-openai-hero\]\)/)
   assert.doesNotMatch(css, /_fishHitbox"\] > \[data-paidax-openai-hero\]/)
   assert.match(css, /\[data-paidax-openai-hero\] \{[^}]*gap: 10px/)
+  assert.match(css, /\[data-paidax-openai-title\] \{[^}]*font-weight: 600; letter-spacing: -0\.01em/)
   assert.match(css, /\[data-composer-seat\] \[class\*="_headline"\]:has\(\[data-paidax-openai-hero\]\) > \[class\*="_titleGroup"\] \{ display: none; \}/)
   const logo = tree.children[1].children[0]
   assert.equal(logo.type, 'svg')
