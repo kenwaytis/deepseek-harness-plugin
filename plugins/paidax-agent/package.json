@@ -1,6 +1,6 @@
 {
   "name": "@paidax/dsh-agent",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "description": "Paidax coding preset for DeepSeek Harness Desktop",
   "type": "module",
   "main": "./lib/index.js",

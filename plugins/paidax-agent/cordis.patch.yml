@@ -49,9 +49,6 @@
                 name: '@deepseek-ai/dsh-command-compact'
           - id: ask
             name: '@deepseek-ai/dsh-tool-ask-user'
-          - id: todo
-            name: '@deepseek-ai/dsh-tool-todo'
-            config: { allowParallelInProgress: true }
           - id: web
             name: '@deepseek-ai/dsh-tool-web'
             config: { fetch: true, searchTimeoutMs: 60000 }

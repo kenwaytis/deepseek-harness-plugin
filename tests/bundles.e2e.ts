@@ -9,17 +9,13 @@ import { openSettings, newEnglishPage } from './support.ts'
 
 it('loads alpha.3 model-center bundles, preserves subscription settings and edits messages in a new branch', async () => {
   const root = process.env.PAIDAX_PLUGIN_ROOT!
-  const packages = ['appearance', 'chatgpt', 'model-center', 'subscription-quota', 'discuss', 'todo', 'reader', 'message-actions', 'paidax-agent', 'subagents', 'session-delete', 'session-phosphor', 'source-control'].map((n) => ({
+  const packages = ['appearance', 'chatgpt', 'model-center', 'subscription-quota', 'discuss', 'reader', 'message-actions', 'paidax-agent', 'subagents', 'session-delete', 'session-phosphor', 'source-control'].map((n) => ({
     dir: join(root, n),
     enabled: true,
   }))
   const scaffold = await launchWebScaffold({ profile: { packages } })
   const original = globalThis.fetch
   const requests: Record<string, unknown>[] = []
-  const tasks = ['代码', '测试'].map((content) => ({
-    content,
-    status: 'in_progress',
-  }))
   const replay = vi
     .spyOn(globalThis, 'fetch')
     .mockImplementation(async (input, init) => {
@@ -54,24 +50,14 @@ it('loads alpha.3 model-center bundles, preserves subscription settings and edit
         // The Host can also request a session title; only Agent steps carry tools.
         if (body.tools?.length) requests.push(body)
         const n = requests.length
-        const fn = !body.tools?.length ? null : n === 1 ? 'todo_write' : n === 3 ? 'todo_read' : null
-        const item = fn
-          ? {
-              type: 'function_call',
-              id: `fc_${n}`,
-              call_id: `call_${n}`,
-              name: fn,
-              arguments:
-                fn === 'todo_write' ? JSON.stringify({ todos: tasks }) : '{}',
-            }
-          : {
-              type: 'message',
-              id: `m_${n}`,
-              role: 'assistant',
-              content: [
-                { type: 'output_text', text: '已检查。', annotations: [] },
-              ],
-            }
+        const item = {
+          type: 'message',
+          id: `m_${n}`,
+          role: 'assistant',
+          content: [
+            { type: 'output_text', text: '已检查。', annotations: [] },
+          ],
+        }
         const response = {
           id: `r_${n}`,
           status: 'completed',
@@ -95,7 +81,7 @@ it('loads alpha.3 model-center bundles, preserves subscription settings and edit
     expect(scaffold.ctx.web.listProviders().fetch.map((x) => x.id)).toContain(
       'paidax-http-reader',
     )
-    expect(scaffold.ctx.tools.get('todo_read')?.name).toBe('todo_read')
+    expect(scaffold.ctx.tools.get('todo_read')).toBeUndefined()
     expect(scaffold.ctx.tools.get('subscription_quota')).toBeUndefined()
     expect(await (await scaffold.hostFetch('/api/paidax-session-delete')).json()).toMatchObject({ enabled: true })
     const account = async (action: string, args: object = {}) => {
@@ -243,7 +229,10 @@ it('loads alpha.3 model-center bundles, preserves subscription settings and edit
           ).toBe('success')
           await settled
         }
-        expect(requests).toHaveLength(4)
+        expect(requests).toHaveLength(2)
+        expect(
+          (requests[0].tools as { name: string }[]).map((tool) => tool.name),
+        ).not.toContain('todo_read')
         expect(
           requests.every(
             (r) =>
@@ -252,12 +241,7 @@ it('loads alpha.3 model-center bundles, preserves subscription settings and edit
               (r.reasoning as { effort: string })?.effort === 'high',
           ),
         ).toBe(true)
-        const projection = ctx.sessionProjections.snapshot(
-          handle.agent.session,
-        ).values
-        expect(projection.todos).toBeNull()
-        expect(projection.paidaxTodos).toEqual(tasks)
-        expect(JSON.stringify(requests[3].input)).toContain('代码')
+        expect(JSON.stringify(requests[1].input)).toContain('继续检查')
         expect(
           handle.agent.session
             .snapshotEvents()

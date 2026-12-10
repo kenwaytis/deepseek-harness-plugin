@@ -155,20 +155,22 @@ try {
     assert(ctx.web.listProviders().fetch.some(({ id }) => id === 'paidax-http-reader'))
   }
   console.log('Paidax tools:', paidax)
-  // These three control-plane plugins keep their GUI, host services and HTTP
-  // APIs, but they must never become agent task capabilities.
-  for (const removed of ['manage_models', 'set_appearance_palette', 'subscription_quota']) {
+  // Control-plane plugins keep their GUI, host services and HTTP APIs, but
+  // they must never become agent task capabilities. Todo tools belong to no
+  // layer of the paidax preset: the upstream tool is never mounted and the
+  // cross-turn plugin is gone.
+  for (const removed of ['manage_models', 'set_appearance_palette', 'subscription_quota', 'todo_read', 'todo_write']) {
     assert.equal(paidax.includes(removed), false, `${removed} must not be an agent tool`)
     assert.equal(ctx.tools.get(removed), undefined, `${removed} must not be registered`)
   }
   const shell = process.platform === 'win32' ? 'pwsh' : 'bash'
-  const base = 'ask_user_question bash edit job_kill job_list job_output read skill todo_read todo_write web_fetch web_search write'
+  const base = 'ask_user_question bash edit job_kill job_list job_output read skill web_fetch web_search write'
     .split(' ')
     .map((name) => (name === 'bash' ? shell : name))
   // Delegation tools belong to the optional subagents plugin, not to the base preset.
   const subagents = ['delegate_subagent', 'list_subagent_presets'].filter((name) => paidax.includes(name))
   assert.deepEqual(paidax, [...base, ...subagents].sort())
-  assert.equal(paidax.length, 13 + subagents.length)
+  assert.equal(paidax.length, 11 + subagents.length)
   const inventory = await ctx.pluginManager.listPlugins()
   for (const name of ['@paidax/dsh-appearance', '@paidax/dsh-model-center', '@paidax/dsh-subscription-quota']) {
     assert(

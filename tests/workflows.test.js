@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { apply as discuss, instructions } from '../plugins/discuss/index.js'
-import { fold } from '../plugins/todo/index.js'
 import { readerTarget, wrap } from '../plugins/reader/index.js'
 
 test('discussion preserves ordered attachments and sends exactly one ordinary user message', () => {
@@ -24,15 +23,6 @@ test('discussion preserves ordered attachments and sends exactly one ordinary us
     command.handler({ ...inv, attachments: [], rawInput: '' }).kind,
     'error',
   )
-})
-test('todo survives new turns and read derives from native whole-list replacements, including clear', () => {
-  const todos = [
-    { content: 'a', status: 'in_progress' },
-    { content: 'b', status: 'in_progress' },
-  ]
-  let s = fold([], { type: 'todo/write', data: { todos } })
-  assert.equal(fold(s, { type: 'turn/start' }), todos)
-  assert.deepEqual(fold(s, { type: 'todo/write', data: { todos: [] } }), [])
 })
 test('Reader only receives eligible public URL, never credentials, queries, or local addresses', async () => {
   const resolve = async () => [{ address: '8.8.8.8' }]
