@@ -34,7 +34,9 @@ for (const [name, rel] of Object.entries(deps)) {
   const target = realpathSync(join(harness, rel)),
     dest = join(out, name)
   mkdirSync(dirname(dest), { recursive: true })
-  if (!existsSync(dest)) symlinkSync(target, dest, 'dir')
+  // A directory symlink needs Developer Mode or elevation on Windows; a junction does not,
+  // and Node resolves both the same way for module lookup.
+  if (!existsSync(dest)) symlinkSync(target, dest, process.platform === 'win32' ? 'junction' : 'dir')
   else if (realpathSync(dest) !== target)
     throw Error(`Dependency ${name} already points elsewhere`)
 }

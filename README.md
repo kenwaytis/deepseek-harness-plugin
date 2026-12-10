@@ -1,6 +1,6 @@
 # paidax 的 DeepSeek Harness 插件
 
-当前提供 14 个插件。每个插件的最新版均可在 DSH `0.2.2-rc.5`（Desktop 自带 Node `24.21.0`）和 `0.2.3-alpha.3` 安装，无需版本豁免。历史版本仍保留在发现页索引。含可选的 `paidax` 日常编码模式和原生 subagents 插件，没有共享总开关；每个包可单独安装和移除。
+当前提供 16 个插件。每个插件的最新版均可在 DSH `0.2.2-rc.5`（Desktop 自带 Node `24.21.0`）和 `0.2.3-alpha.3` 安装，无需版本豁免。历史版本仍保留在发现页索引。含可选的 `paidax` 日常编码模式和原生 subagents 插件，没有共享总开关；每个包可单独安装和移除。
 
 ## 从发现页安装
 
@@ -52,6 +52,8 @@ dsh plugin --profile desktop add --ignore-scripts "$PWD/artifacts/paidax-dsh-app
 | `@paidax/dsh-session-phosphor` | 工作区会话运行时显示蓝青点阵，等待交互时显示琥珀色慢波，完成未读时显示绿色底色；只有宿主提供独立失败状态时（例如 alpha.3），失败未读才显示玫红底色。 |
 | `@paidax/dsh-source-control` | 在右侧栏打开「源代码管理」，查看当前会话所在 Git 工作树的差异、单个或批量暂存、提交和浏览历史。沿用会话沙箱权限。 |
 | `@paidax/dsh-discover-batch-update` | 在官方 **插件 → 发现** 顶部添加「一键更新所有插件」。检查全部已配置索引和已安装的 npm 插件，确认一次后依次更新；只更新已安装且有更新来源的插件，不安装新插件。需已启用「自定义插件索引」及其发现页。见下方说明。 |
+| `@paidax/dsh-hero-openai` | 在新对话页显示黑白 Grok 标志及 Understand the Universe，隐藏原主文案和预览版徽章；不接管输入框和发送行为。 |
+| `@paidax/dsh-malformed-retry` | 在不更改服务商设置的情况下，重试 DeepSeek 账号和 API Key 路由的格式错误响应。每个步骤默认额外重试三次，重试可能产生费用；其它错误不重试。 |
 
 ### 发现页批量更新（`@paidax/dsh-discover-batch-update`）
 
@@ -90,7 +92,7 @@ node --expose-internals tests/bundles-host.mjs
 npm run pack:plugins
 ```
 
-`tests/bundles-host.mjs` 将 14 个插件装配到独立的临时 Host，验证插件激活和本地 API，不启动 Web 监听，也不触碰日常 profile。浏览器渲染需另外验证。
+`tests/bundles-host.mjs` 将 16 个插件装配到独立的临时 Host，验证插件激活和本地 API，不启动 Web 监听，也不触碰日常 profile。浏览器渲染需另外验证。
 
 `npm run pack:plugins` 直接打包提交过的入口，不需要 Harness 工作树。只有修改模式源码才需要重建：`scripts/build-agent.js` 从版本匹配的 Harness 工作树（默认 `../deepseek-harness`，可设 `DSH_SOURCE`）编译复用的读窗口、权限和 diff 辅助代码；tgz 内含生成的 JS 和许可文件，安装端不依赖源码目录。修改模式源码后先在根目录运行 `node scripts/build-agent.js`，将生成的 `plugins/paidax-agent/lib/` 随源码一起提交。单独在 `plugins/paidax-agent/` 运行 `npm pack` 只打包已有构建产物，不重新编译。
 

@@ -16,8 +16,14 @@ client plugin ships one browser bundle and cannot import sibling files. After ch
 anything here, rebuild it (needs esbuild; the pinned version is fetched through `npx`):
 
 ```bash
-node scripts/build-appearance-glass.js
+node scripts/build-appearance-glass.js          # rewrite client.js
+node scripts/build-appearance-glass.js --check  # fail when client.js is stale
 ```
+
+The script runs on Windows as well as Linux/macOS: it hands esbuild a native path and
+runs npm's `npx-cli.js` with the current Node when no extension-less `npx` exists, so it
+needs neither a POSIX shell nor Developer Mode. `--check` compares LF-normalized text, so a
+`core.autocrlf=true` working copy is not reported as stale.
 
 The engine is a page-level singleton created on the first mount. It registers window
 pointer, keyboard and resize listeners plus a body MutationObserver, and it keeps them

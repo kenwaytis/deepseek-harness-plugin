@@ -15,13 +15,16 @@
 //     node scripts/build-appearance-glass.js --check  # fail if client.js is stale
 
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const ROOT = new URL('../', import.meta.url)
 const CLIENT = new URL('plugins/appearance/client.js', ROOT)
-const ENTRY = new URL('plugins/appearance/liquid-glass/enhance.js', ROOT)
+// esbuild runs as a child process, so it needs a native path: URL#pathname would start
+// with a leading slash on Windows (`/D:/...`) and esbuild would fail to resolve the entry.
+const ENTRY = fileURLToPath(new URL('plugins/appearance/liquid-glass/enhance.js', ROOT))
 const ESBUILD_VERSION = '0.25.12'
 const START = '// >>> liquid-glass vendor'
 const END = '// <<< liquid-glass vendor'
@@ -31,7 +34,7 @@ const BANNER = `/* Liquid Glass UI: https://github.com/bilalgursen/liquid-glass 
 
 function runEsbuild(outfile) {
   const args = [
-    ENTRY.pathname,
+    ENTRY,
     '--bundle',
     '--format=cjs',
     '--platform=browser',
@@ -42,7 +45,6 @@ function runEsbuild(outfile) {
     '--external:react',
     '--external:react/jsx-runtime',
     '--external:react-dom',
-    `--banner:js=${BANNER}`,
     `--outfile=${outfile}`,
     '--log-level=warning',
   ]
@@ -51,7 +53,19 @@ function runEsbuild(outfile) {
     execFileSync(local, args, { stdio: 'inherit' })
     return
   }
-  execFileSync('npx', ['--yes', `esbuild@${ESBUILD_VERSION}`, ...args], { stdio: 'inherit' })
+  // Windows has no extension-less `npx`, and its `.cmd` shim cannot pass the banner text
+  // through a shell, so the banner is prepended below and the npx CLI script is run by
+  // this Node when it sits next to the executable.
+  const cli = join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npx-cli.js')
+  if (existsSync(cli)) {
+    execFileSync(process.execPath, [cli, '--yes', `esbuild@${ESBUILD_VERSION}`, ...args], { stdio: 'inherit' })
+    return
+  }
+  const shim = process.platform === 'win32' ? 'npx.cmd' : 'npx'
+  execFileSync(shim, ['--yes', `esbuild@${ESBUILD_VERSION}`, ...args], {
+    stdio: 'inherit',
+    shell: process.platform === 'win32',
+  })
 }
 
 function vendorBlock(bundle) {
@@ -79,13 +93,20 @@ function splice(client, block) {
   return `${client.slice(0, lineStart)}${block}\n${after}`
 }
 
+/**
+ * Compare and rewrite in LF. A Windows checkout with `core.autocrlf=true` holds CRLF while
+ * the committed bundle and esbuild's output use LF, which would otherwise report a current
+ * bundle as stale and rewrite the file with mixed endings.
+ */
+const normalize = (text) => text.replace(/\r\n/g, '\n')
+
 const check = process.argv.includes('--check')
 const buildDir = mkdtempSync(join(tmpdir(), 'paidax-glass-'))
 try {
   const outfile = join(buildDir, 'glass.cjs')
   runEsbuild(outfile)
-  const bundle = readFileSync(outfile, 'utf8').trim()
-  const client = readFileSync(CLIENT, 'utf8')
+  const bundle = `${BANNER}\n${readFileSync(outfile, 'utf8').trim()}`
+  const client = normalize(readFileSync(CLIENT, 'utf8'))
   const next = splice(client, vendorBlock(bundle))
   if (check) {
     if (next !== client) {
