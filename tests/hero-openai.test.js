@@ -32,7 +32,7 @@ test('hero uses the logo slot and hides the host title and badge', async () => {
   assert.doesNotMatch(css, /_fishHitbox"\] > \[data-paidax-openai-hero\]/)
   assert.match(css, /\[data-composer-seat\] \[class\*="_headline"\]:has\(\[data-paidax-openai-hero\]\) \{[^}]*overflow: visible; padding-bottom: 18px/)
   assert.match(css, /\[data-composer-seat\] \[class\*="_headline"\]:has\(\[data-paidax-openai-hero\]\) > \[class\*="_titleGroup"\] \{ display: none; \}/)
-  assert.match(css, /\[data-paidax-openai-hero\] \{[^}]*isolation: isolate;[^}]*gap: 14px;[^}]*transform: translateX\(-6px\)/)
+  assert.match(css, /\[data-paidax-openai-hero\] \{[^}]*isolation: isolate;[^}]*gap: 24px;[^}]*transform: translateX\(-6px\)/)
   assert.match(css, /\[data-paidax-openai-hero\]::before \{[^}]*blur\(18px\)/)
   assert.match(css, /\[data-paidax-openai-stage\] \{[^}]*transform: translateY\(2px\)/)
   assert.match(css, /\[data-paidax-openai-aura\] \{[^}]*paidax-grok-breathe 7s ease-in-out infinite/)

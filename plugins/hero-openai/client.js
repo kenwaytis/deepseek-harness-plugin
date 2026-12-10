@@ -13,7 +13,7 @@ window.__ModuleLoader__.load({
 [data-composer-seat] [class*="_headline"]:has([data-paidax-openai-hero]) { overflow: visible; padding-bottom: 18px; }
 [data-composer-seat] [class*="_headline"]:has([data-paidax-openai-hero]) [class*="_fishHitbox"] { overflow: visible; }
 [data-composer-seat] [class*="_headline"]:has([data-paidax-openai-hero]) > [class*="_titleGroup"] { display: none; }
-[data-paidax-openai-hero] { position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: 14px; max-width: 100%; transform: translateX(-6px); }
+[data-paidax-openai-hero] { position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: 24px; max-width: 100%; transform: translateX(-6px); }
 [data-paidax-openai-hero]::before { content: ""; position: absolute; inset: -18px -26px; z-index: -1; border-radius: 999px; background: radial-gradient(ellipse 56% 72% at 24% 50%, rgba(135, 190, 255, 0.24), transparent 68%), radial-gradient(ellipse 64% 70% at 68% 50%, rgba(206, 178, 255, 0.20), transparent 72%); filter: blur(18px); pointer-events: none; }
 [data-ds-dark-theme] [data-paidax-openai-hero]::before { background: radial-gradient(ellipse 56% 72% at 24% 50%, rgba(110, 170, 255, 0.18), transparent 68%), radial-gradient(ellipse 64% 70% at 68% 50%, rgba(190, 152, 255, 0.14), transparent 72%); }
 [data-paidax-openai-stage] { position: relative; display: grid; place-items: center; flex: none; overflow: visible; transform: translateY(2px); }
