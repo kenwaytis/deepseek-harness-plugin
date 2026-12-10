@@ -1,6 +1,6 @@
 {
   "name": "@paidax/dsh-hero-openai",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Replace the new conversation hero mark and headline",
   "type": "module",
   "exports": {

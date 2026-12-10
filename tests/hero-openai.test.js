@@ -34,9 +34,11 @@ test('hero uses the logo slot and hides the host title and badge', async () => {
   assert.match(css, /\[data-composer-seat\] \[class\*="_headline"\]:has\(\[data-paidax-openai-hero\]\) > \[class\*="_titleGroup"\] \{ display: none; \}/)
   assert.match(css, /\[data-paidax-openai-hero\] \{[^}]*isolation: isolate;[^}]*gap: 14px;[^}]*transform: translateX\(-6px\)/)
   assert.match(css, /\[data-paidax-openai-hero\]::before \{[^}]*blur\(18px\)/)
+  assert.match(css, /\[data-paidax-openai-stage\] \{[^}]*transform: translateY\(2px\)/)
   assert.match(css, /\[data-paidax-openai-aura\] \{[^}]*paidax-grok-breathe 7s ease-in-out infinite/)
   assert.match(css, /\[data-paidax-openai-beam\] \{[^}]*rotate\(-42deg\)/)
-  assert.match(css, /\[data-paidax-openai-title\] \{[^}]*font-size: 29px; font-weight: 500; letter-spacing: -0\.028em;[^}]*transform: translateY\(1\.5px\);[^}]*paidax-grok-shimmer 6\.4s ease-in-out infinite/)
+  assert.match(css, /\[data-paidax-openai-title\] \{[^}]*font-size: 29px; font-weight: 500; letter-spacing: -0\.028em;[^}]*paidax-grok-shimmer 6\.4s ease-in-out infinite/)
+  assert.doesNotMatch(css, /\[data-paidax-openai-title\] \{[^}]*translateY\(/)
   assert.match(css, /\[data-ds-dark-theme\] \[data-paidax-openai-title\]/)
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/)
   const stage = tree.children[1].children[0]
