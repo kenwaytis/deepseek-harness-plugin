@@ -163,6 +163,19 @@
       "author": "paidax",
       "versions": [
         {
+          "version": "0.1.10",
+          "publishTimestamp": 1796891601,
+          "engines": {
+            "dsh": "0.2.2-rc.5 || 0.2.3-alpha.3"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "f54427b7ce36d10597da649fc6daef9a9304c99c",
+            "path": "plugins/paidax-agent"
+          }
+        },
+        {
           "version": "0.1.9",
           "publishTimestamp": 1796886486,
           "engines": {
@@ -593,87 +606,6 @@
             "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
             "commit": "ec29346770754627ce69e3b26df85131cb54ac4c",
             "path": "plugins/discuss"
-          }
-        }
-      ]
-    },
-    {
-      "name": "@paidax/dsh-todo",
-      "title": {
-        "en": "Retained checklist",
-        "zh": "跨轮任务清单",
-        "ja": "ターンをまたぐタスクリスト"
-      },
-      "description": {
-        "en": "Keep the checklist visible after the native panel hides, and read the current session’s tasks with todo_read.",
-        "zh": "在原生面板隐藏后继续查看清单，用 todo_read 读取当前会话的任务。",
-        "ja": "標準パネルが非表示になった後もリストを確認でき、todo_read で現在のセッションのタスクを読み取れます。"
-      },
-      "author": "paidax",
-      "versions": [
-        {
-          "version": "0.1.6",
-          "publishTimestamp": 1796642535,
-          "engines": {
-            "dsh": "0.2.2-rc.5 || 0.2.3-alpha.3"
-          },
-          "source": {
-            "type": "git",
-            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
-            "commit": "284f412e7b1616317d2c0a529f385f4aad6b6c47",
-            "path": "plugins/todo"
-          }
-        },
-        {
-          "version": "0.1.5",
-          "publishTimestamp": 1796556081,
-          "engines": {
-            "dsh": "0.2.3-alpha.3"
-          },
-          "source": {
-            "type": "git",
-            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
-            "commit": "d61baa305fca77948d5a8f5443c7111acc3ce730",
-            "path": "plugins/todo"
-          }
-        },
-        {
-          "version": "0.1.4",
-          "publishTimestamp": 1796303655,
-          "engines": {
-            "dsh": "0.2.2-rc.5"
-          },
-          "source": {
-            "type": "git",
-            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
-            "commit": "cb6c4a63f752d525482b4fb82728c7f204f2fd82",
-            "path": "plugins/todo"
-          }
-        },
-        {
-          "version": "0.1.3",
-          "publishTimestamp": 1796277212,
-          "engines": {
-            "dsh": "0.2.3-alpha.3"
-          },
-          "source": {
-            "type": "git",
-            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
-            "commit": "18df92d35091ef7b9ffaa6d441bf3f6962d4f356",
-            "path": "plugins/todo"
-          }
-        },
-        {
-          "version": "0.1.2",
-          "publishTimestamp": 1796276463,
-          "engines": {
-            "dsh": "0.2.3-alpha.3"
-          },
-          "source": {
-            "type": "git",
-            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
-            "commit": "ec29346770754627ce69e3b26df85131cb54ac4c",
-            "path": "plugins/todo"
           }
         }
       ]
