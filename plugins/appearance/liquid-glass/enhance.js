@@ -33,15 +33,10 @@ const CARD_OPTICS = {
   saturation: 1.7,
   light: 1,
   cursorLight: true,
-  // Over a plain stretch of the page there is little to bend, so the rim carries the look:
-  // a hairline just inside it, a faint dark line on the edge, and more rim light, inner
-  // shading, fresnel, top reflection, caustic and shadow than the kit's card preset.
-  borderColor: '#ffffff',
-  borderAlpha: 0.42,
-  borderWidth: 1,
-  outlineColor: '#000000',
-  outlineAlpha: 0.1,
-  outlineWidth: 1,
+  // No line is drawn on the rim at all: the composer's edge is the light and the shadow,
+  // so nothing reads as a border around the glass.
+  borderAlpha: 0,
+  outlineAlpha: 0,
   // The kit's inner shading darkens a band just inside the rim (the left most of all) and its
   // top reflection dims the top; on a wide, short composer that reads as a dark frame around a
   // white box. The composer keeps only the light that is added to the glass (rim line, fresnel,
@@ -64,10 +59,6 @@ const CARD_BLUR = 4
 const CARD_DARK = {
   tintColor: '#1b273a',
   tint: 0.42,
-  borderColor: '#ffffff',
-  borderAlpha: 0.32,
-  outlineColor: '#000000',
-  outlineAlpha: 0.2,
 }
 
 const CARD_PROPS = {
@@ -86,13 +77,16 @@ const CARD_PROPS = {
   optics: { ...CARD_OPTICS, dark: { ...CARD_DARK } },
 }
 
-// The send action is tinted glass in the button's own primary fill: the kit paints the
-// glass in that colour and adds its light and shadow, so the action keeps its meaning.
+// The send action is tinted glass in the button's own primary fill. Its static rim light and
+// inner shading are off: they read as a ring around a round action. The pointer light is
+// separate from them, so a press still blooms. The button keeps that same fill, and the glass
+// blends its outermost pixels into it rather than into the page, which leaves the disc clean.
 const SEND_PROPS = {
   material: 'tinted',
   pull: false,
   // The action paints itself: the glass bends the card behind it.
   except: '[data-paidax-glass-send]',
+  optics: { rim: 0, inner: 0, fresnel: 0, caustic: 0, reflection: 0, mirror: 0, shadow: 1.2, shadowSoftness: 1.1 },
 }
 
 const SURFACE_MARK = 'data-paidax-glass-surface'

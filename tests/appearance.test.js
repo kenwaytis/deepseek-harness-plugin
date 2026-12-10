@@ -80,7 +80,8 @@ test('the composer glass clears the host fill once its surface has painted', () 
   assert.match(client, /\[data-paidax-glass-card\]:has\(\[data-paidax-glass-surface\]\[data-glass-ready\]\) \{\s*background: transparent !important;/)
   assert.match(client, /\[data-paidax-glass-card\]:has\(\[data-paidax-glass-surface\]\[data-glass-ready\]\) \{\s*[^}]*box-shadow: none !important;/)
   assert.match(client, /\[data-paidax-glass-card\]:has\(\[data-paidax-glass-surface\]\[data-glass-ready\]\)::before \{ backdrop-filter: none; \}/)
-  assert.match(client, /\[data-paidax-glass-send\]:has\(\[data-paidax-glass-surface\]\[data-glass-ready\]\) \{\s*background: transparent !important;/)
+  // The send action keeps its own fill: the glass blends its edge into that same blue.
+  assert.doesNotMatch(client, /\[data-paidax-glass-send\]:has\(\[data-paidax-glass-surface\]\[data-glass-ready\]\) \{\s*background: transparent/)
   assert.match(client, /\[data-paidax-glass-card\] \{ position: relative; \}/)
   assert.match(client, /\[data-paidax-glass-send\]:disabled \[data-paidax-glass-surface\] \{ pointer-events: none; \}/)
 })
@@ -97,12 +98,21 @@ test('the composer glass is the "water" lens and the send action a tinted blue o
   // short composer reads as a dark frame around a white box.
   assert.match(source, /inner: 0/)
   assert.match(source, /reflection: 0\.25/)
+  // No line on the rim at all, light or dark.
+  assert.match(source, /borderAlpha: 0,\s*\n  outlineAlpha: 0,/)
+  assert.doesNotMatch(source, /borderAlpha: 0\.42/)
+  // The send action carries no static rim light, so no ring shows around the disc.
+  assert.match(source, /rim: 0, inner: 0, fresnel: 0, caustic: 0, reflection: 0, mirror: 0, shadow: 1\.2/)
   assert.match(source, /const CARD_TINT = 0\.44/)
   assert.match(source, /const CARD_BLUR = 4/)
   assert.match(source, /tint: 0\.42/)
   // The action keeps the semantic primary fill: tinted glass, painted in that blue.
   assert.match(source, /material: 'tinted'/)
   assert.match(source, /background: var\(--dsw-alias-button-info-fill\)/)
+  // The liquid-glass palettes hand the primary action DSH's own blue, not the muted solid.
+  assert.match(client, /primary: '#4176E6', primaryHover: '#7AAaff'/)
+  assert.match(client, /primary: '#7AAaff', primaryHover: '#4176E6'/)
+  assert.match(client, /'button-info-fill': p\.primary \?\? p\.solid, 'button-info-hover': p\.primaryHover \?\? p\.solidHover,/)
 })
 
 test('the glass gets a surface of its own and never a root on the host element', () => {
