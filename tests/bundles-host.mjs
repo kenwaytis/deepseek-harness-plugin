@@ -40,6 +40,7 @@ process.env.DSH_HOME = home
 process.env.DSH_AGENTS_HOME = join(home, 'agents')
 process.env.DSH_INSTALL_DIR = dirname(installAnchor)
 process.env.DSH_TELEMETRY_DISABLED = '1'
+const { createLaunchEnvironmentSnapshot } = createRequire(installAnchor)('@deepseek-ai/dsh-launch-environment')
 
 let ctx
 try {
@@ -70,7 +71,7 @@ try {
   profile.patches.push(...['webserver', 'web-runtime', 'open-in-app', 'directory-picker',
     'harness-dev-context', 'client-hmr'].map(id => ({ id, disabled: true })))
   ;({ ctx } = await runProfile({ profile: profile.name,
-    resolvedProfile: { profile, installAnchor }, environment: new Map(), patchFiles: [], args: ['--no-open'],
+    resolvedProfile: { profile, installAnchor }, environment: createLaunchEnvironmentSnapshot([{ source: 'process', values: process.env }]), patchFiles: [], args: ['--no-open'],
   }))
   const inventory = await ctx.pluginManager.listPlugins()
   for (const { name, path, dsh, exports } of packages) {
@@ -96,6 +97,10 @@ try {
   assert.equal((await state('paidax-session-delete')).enabled, true)
   assert.equal((await state('paidax-chatgpt/account', { action: 'state' })).connected, false)
   assert.equal((await state('paidax-subscription-quota', { action: 'state' })).channel, 'disconnected')
+  const models = await state('paidax-model-center', { action: 'state' })
+  assert.equal(Array.isArray(models.models), true)
+  assert.equal(typeof models.revision, 'number')
+  assert.equal(ctx.settings.describe().some(({ ns }) => ns === 'paidax-appearance'), true)
   assert.equal((await state('paidax-usage', { action: 'dashboard', range: '30d' })).summary.requests, 0)
   assert.equal((await state('paidax-subagents', { action: 'state' })).subagents.length, 2)
   const { LlmAdapter, createUserMessage } = await import('@deepseek-ai/dsh-llm')
@@ -110,8 +115,8 @@ try {
   ctx.llm.registerAdapter(['offline-probe'], new Offline())
   const cwd = await mkdtemp(join(home, 'work-'))
   await writeFile(join(cwd, 'probe.txt'), 'original\n')
-  const start = (preset, model = 'probe') => ctx.agents.create({
-    sessionId: `probe-${preset}`, meta: { cwd, agentPreset: preset },
+  const start = (preset, model = 'probe', id = `probe-${preset}`) => ctx.agents.create({
+    sessionId: id, meta: { cwd, agentPreset: preset },
     agentOptions: { provider: 'offline-probe', model },
     setup: async c => { await ctx.agentPresets.mount(c, preset) },
   })
@@ -121,6 +126,8 @@ try {
   })).results[0].result
   const paidax = await start('paidax')
   try {
+    for (const name of ['manage_models', 'set_appearance_palette', 'subscription_quota'])
+      assert.equal(ctx.tools.get(name, paidax.agent), undefined, `${name} must not be an agent tool`)
     assert.equal(ctx.tools.get('read_image', paidax.agent), undefined, 'read must be the only file reader')
     const read = await call(paidax.agent, 'read', { file_path: 'probe.txt' })
     assert.equal(read.content[0].text, 'original\n')
@@ -145,7 +152,7 @@ try {
     assert.deepEqual(paged.content.map(block => block.type), ['text', 'image'])
   } finally { await paidax.dispose() }
   // A route without image input refuses the image branch and keeps text reads.
-  const textOnly = await start('paidax-text-only', 'text-only')
+  const textOnly = await start('paidax', 'text-only', 'probe-paidax-text-only')
   try {
     assert.equal((await call(textOnly.agent, 'read', { file_path: 'probe.png' })).error?.info?.code,
       'MODEL_DOES_NOT_SUPPORT_IMAGES')

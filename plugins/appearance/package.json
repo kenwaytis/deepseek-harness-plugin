@@ -1,6 +1,6 @@
 {
   "name": "@paidax/dsh-appearance",
-  "version": "0.1.17",
+  "version": "0.1.18",
   "description": "Choose light and dark DSH themes, including Liquid Glass with a refracting composer",
   "type": "module",
   "exports": {
@@ -14,7 +14,6 @@
   "files": ["index.js", "client.js", "cordis.patch.yml", "locale/*.json", "icon.svg", "liquid-glass/LICENSE"],
   "engines": { "node": "^24.21.0 || >=26.13.1", "dsh": "0.2.2-rc.5 || 0.2.3-alpha.3" },
   "dependencies": { "@deepseek-ai/schemastery": "3.20.0-alpha.2" },
-  "peerDependencies": { "@deepseek-ai/dsh-tools": "0.2.2-rc.5 || 0.2.3-alpha.3" },
   "dsh": {
     "bundle": { "patch": "./cordis.patch.yml" },
     "client": {

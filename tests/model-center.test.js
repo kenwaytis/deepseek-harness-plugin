@@ -42,7 +42,7 @@ async function harness(t, persisted = new Map()) {
   const effects = [], handlers = new Map(), routes = new Map(), provided = new Map()
   const settings = { models: {}, title: { effort: 'lowest' } }
   let revision = 1, deployment = { provider: 'deepseek-official', model: 'ds', reasoningEffort: 'low' }
-  const defaults = [], selections = [], tools = [], agents = new Map()
+  const defaults = [], selections = [], injections = [], agents = new Map()
   const catalog = [
     { provider: 'deepseek-official', id: 'ds', name: 'DeepSeek', ...model(['low', 'high', 'max']) },
     { provider: 'paidax-chatgpt', id: 'gpt', name: 'GPT', ...model() },
@@ -54,8 +54,8 @@ async function harness(t, persisted = new Map()) {
     provide: (name, value) => provided.set(name, value),
     effect: fn => { const off = fn(); if (typeof off === 'function') effects.push(off); return off },
     on: (event, fn) => { const list = handlers.get(event) ?? []; list.push(fn); handlers.set(event, list) },
-    inject: (deps, fn) => { if (deps.includes('tools')) fn(ctx) },
-    tools: { register: tool => { tools.push(tool); return () => {} } },
+    inject: (deps, fn) => { injections.push(deps); fn(ctx) },
+    tools: { register: () => { throw Error('model center must not register agent tools') } },
     storageDomain: { open: async () => ({ table: () => table, close: async () => {} }) },
     llm: {
       listProviders: () => [...new Set(catalog.map(m => m.provider))].map(id => ({ id, name: id })),
@@ -91,7 +91,7 @@ async function harness(t, persisted = new Map()) {
   await apply(ctx, { models: { get: () => settings.models }, title: { get: () => settings.title } })
   t.after(async () => { for (const fn of effects.reverse()) await fn() })
   const service = provided.get('paidaxModelCenter')
-  return { service, routes, settings, agents, defaults, selections, handlers, tools, catalog, persisted, ctx }
+  return { service, routes, settings, agents, defaults, selections, handlers, injections, catalog, persisted, ctx }
 }
 
 test('Config defaults are live and title route starts in follow/lowest mode', () => {
@@ -142,7 +142,7 @@ test('revision conflicts retain newer preferences; invalid capability/default/ti
   await exec({ action: 'title', ...route, effort: 'high', revision: 2 })
   assert.deepEqual(h.service.titlePolicy(), { ...route, effort: 'high' })
 })
-test('HTTP and tool actions use the same validated operation; authentication payloads are absent', async t => {
+test('HTTP actions use the same validated operation; authentication payloads are absent', async t => {
   const h = await harness(t)
   const route = h.routes.get('/api/paidax-model-center')
   const response = await route(new Request('http://localhost/api/paidax-model-center', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'state' }) }))
@@ -153,7 +153,8 @@ test('HTTP and tool actions use the same validated operation; authentication pay
   assert.equal(JSON.stringify(state).includes('credential'), false)
   const wrongType = await route(new Request('http://localhost/api/paidax-model-center', { method: 'POST', body: '{}' }))
   assert.equal(wrongType.status, 415)
-  assert.equal(h.tools.length, 1)
+  // The plugin is GUI/host-only: it must not add agent tools or inject a tool scope.
+  assert.deepEqual(h.injections, [])
 })
 
 test('fresh root sessions freeze channel defaults, while resumed, forked and subagent sessions stay intact', async t => {

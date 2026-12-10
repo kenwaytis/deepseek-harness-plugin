@@ -96,7 +96,7 @@ it('loads alpha.3 model-center bundles, preserves subscription settings and edit
       'paidax-http-reader',
     )
     expect(scaffold.ctx.tools.get('todo_read')?.name).toBe('todo_read')
-    expect(scaffold.ctx.tools.get('subscription_quota')?.name).toBe('subscription_quota')
+    expect(scaffold.ctx.tools.get('subscription_quota')).toBeUndefined()
     expect(await (await scaffold.hostFetch('/api/paidax-session-delete')).json()).toMatchObject({ enabled: true })
     const account = async (action: string, args: object = {}) => {
       const res = await scaffold.hostFetch('/api/paidax-chatgpt/account', {

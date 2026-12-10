@@ -189,15 +189,16 @@ test('cancel pending authorization and abort rather than publish a disconnected 
   assert.equal(f.requests[0].options.signal.aborted, true)
 })
 
-test('register owner Fetch path and read tool with the same safe status, rejecting pasted callback data', async () => {
-  let route, handler, cleanup, providedName, providedService
+test('register owner Fetch path with the same safe status, rejecting pasted callback data', async () => {
+  let route, cleanup, providedName, providedService
   const ctx = {
     credentials: { async readRecord(key) { assert.equal(key, quotaKey); return asRecord() } },
     get(name) { assert.equal(name, 'paidaxChatgpt'); return { operate: async args => { assert.deepEqual(args, { action: 'state' }); return { connected: true } } } },
     provide(name, service) { providedName = name; providedService = service },
     effect(fn) { cleanup = fn() },
     connection: { fetch: { register(value) { route = value } } },
-    inject(names, fn) { assert.deepEqual(names, ['tools']); fn({ effect(run) { run() }, tools: { register(tool) { handler = tool } } }) },
+    // The plugin is GUI/host-only: it must not register agent tools.
+    inject: () => assert.fail('subscription quota must not inject agent tools'),
   }
   apply(ctx)
   try {
@@ -212,12 +213,10 @@ test('register owner Fetch path and read tool with the same safe status, rejecti
     const response = await send({ action: 'state' })
     assert.equal(response.status, 200)
     assert.equal(response.headers.get('cache-control'), 'no-store')
-    const { authorizing, authorizationUrl, needsAuthorization, ...view } = await response.json()
+    const { authorizing, authorizationUrl, needsAuthorization } = await response.json()
     assert.equal(authorizing, false)
     assert.equal(authorizationUrl, null)
     assert.equal(needsAuthorization, false)
-    assert.deepEqual(JSON.parse(await handler.execute({ action: 'state' })), view)
-    await assert.rejects(handler.execute({ action: 'authorize' }), /state.*refresh/)
     assert.equal((await send({ action: 'authorize', callback: 'private' })).status, 400)
     assert.equal((await send({ action: 'state' }, 'text/plain')).status, 415)
   } finally { await cleanup() }

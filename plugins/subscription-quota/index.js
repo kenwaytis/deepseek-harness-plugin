@@ -1,5 +1,4 @@
 import { credentialKey } from '@deepseek-ai/dsh-credentials'
-import { defineTool } from '@deepseek-ai/dsh-tools'
 import { openaiCodexProvider } from '@earendil-works/pi-ai/providers/openai-codex'
 import { QuotaError } from './quota.js'
 import { createQuotaService } from './service.js'
@@ -39,16 +38,4 @@ export function apply(ctx) {
     try { return reply(await quota.operate(action, { browser: true })) }
     catch (cause) { return reply({ error: cause instanceof QuotaError ? cause.code : 'unavailable' }, 400) }
   } })
-  ctx.inject(['tools'], scope => {
-    scope.effect(() => scope.tools.register(defineTool({
-      name: 'subscription_quota', deferLoading: true,
-      description: 'Read the ChatGPT plan quota last fetched by the subscription quota plugin, or refresh it. This reports account-wide plan windows, not the app-specific cap. Cannot authorize or disconnect an account.',
-      parameters: { action: { type: 'string', enum: ['state', 'refresh'], required: true } },
-      output: { schema: { type: 'string' }, render: (_, value) => [{ type: 'text', text: value }] },
-      async execute({ action }) {
-        if (!['state', 'refresh'].includes(action)) throw new Error('Expected state or refresh')
-        return JSON.stringify(await quota.operate(action))
-      },
-    })))
-  })
 }

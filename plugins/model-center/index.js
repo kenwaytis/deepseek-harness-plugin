@@ -1,7 +1,6 @@
 import schema from '@deepseek-ai/schemastery'
 import { z } from 'zod'
 import { defineDomain, domainTable } from '@deepseek-ai/dsh-storage-domain'
-import { defineTool } from '@deepseek-ai/dsh-tools'
 import { installChannels } from './channels.js'
 import { defaultEffort, fastForRequest, modelKey, sameRoute, titleEffort } from './policy.js'
 
@@ -228,13 +227,4 @@ export async function apply(ctx, config) {
     jobs.add(job)
     try { return await job } finally { jobs.delete(job) }
   } })
-  ctx.inject(['tools'], scope => {
-    scope.effect(() => scope.tools.register(defineTool({
-      name: 'manage_models', deferLoading: true,
-      description: 'Read model-center state or update a model preference, new-session default, title policy, or session model/Fast. Read state first for the revision required by preference/title writes. Does not grant account access or enable agent-team permissions.',
-      parameters: { request: { type: 'string', required: true, description: 'JSON object: action state | capability(model,field: contextWindow|efforts|reset,value?) | preference(provider,model,patch,revision) | reorder(provider,model,direction: up|down,revision) | default(provider,model) | title(provider?,model?,effort,revision) | session(sessionId) | select(sessionId,provider,model,effort?,useDefault?) | fast(sessionId,provider,model,enabled).' } },
-      output: { schema: { type: 'string' }, render: (_, value) => [{ type: 'text', text: value }] },
-      async execute(args) { return JSON.stringify(await execute(JSON.parse(args.request))) },
-    })))
-  })
 }

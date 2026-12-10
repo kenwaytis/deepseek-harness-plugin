@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { Config } from '../plugins/appearance/index.js'
+import { apply, Config } from '../plugins/appearance/index.js'
 
 const client = readFileSync(new URL('../plugins/appearance/client.js', import.meta.url), 'utf8')
 
@@ -17,6 +17,19 @@ test('appearance configuration accepts the new palettes without changing default
   assert.deepEqual(unpack({ light: 'liquid-glass-light', dark: 'liquid-glass-dark' }), {
     light: 'liquid-glass-light', dark: 'liquid-glass-dark',
   })
+})
+
+test('appearance only configures the settings namespace and registers no agent tools', () => {
+  const configured = []
+  const ctx = {
+    fiber: {},
+    settings: { configure(value) { configured.push(value) } },
+    effect(fn) { fn() },
+    inject: () => assert.fail('appearance must not inject a tool scope'),
+    tools: { register: () => assert.fail('appearance must not register agent tools') },
+  }
+  apply(ctx)
+  assert.deepEqual(configured, [{ auto: false }])
 })
 
 test('liquid glass is selectable, scoped, and has motion and transparency fallbacks', () => {

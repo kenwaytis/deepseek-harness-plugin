@@ -87,11 +87,11 @@ class Offline extends LlmAdapter {
     yield { type: 'finish', reason: { kind: 'stop' } }
   }
 }
-async function agent(preset, model = 'probe') {
+async function agent(preset, model = 'probe', provider = 'paidax-probe') {
   const handle = await ctx.agents.create({
     sessionId: `session-${randomUUID()}`,
     meta: { cwd, agentPreset: preset },
-    agentOptions: { provider: 'paidax-probe', model },
+    agentOptions: { provider, model },
     setup: (c) => ctx.agentPresets.mount(c, preset).then(() => undefined),
   })
   return handle.agent
@@ -131,7 +131,7 @@ try {
       throw Error('unexpected search')
     },
   })
-  ctx.llm.registerAdapter(['paidax-probe'], new Offline())
+  ctx.llm.registerAdapter(['paidax-probe', 'paidax-probe-alt'], new Offline())
   if (process.argv.includes('--resume')) {
     const id = await readFile(join(home, 'paidax-test-session'), 'utf8')
     const resumed = await ctx.agents.resume({
@@ -153,17 +153,37 @@ try {
     assert(ctx.llm.listProviders().some(({ id }) => id === 'paidax-chatgpt'))
     assert(ctx.commands.list(a).some(({ name }) => name === 'discuss'))
     assert(ctx.web.listProviders().fetch.some(({ id }) => id === 'paidax-http-reader'))
-    assert.equal((await call(a, 'set_appearance_palette', {})).isError, false)
   }
   console.log('Paidax tools:', paidax)
+  // These three control-plane plugins keep their GUI, host services and HTTP
+  // APIs, but they must never become agent task capabilities.
+  for (const removed of ['manage_models', 'set_appearance_palette', 'subscription_quota']) {
+    assert.equal(paidax.includes(removed), false, `${removed} must not be an agent tool`)
+    assert.equal(ctx.tools.get(removed), undefined, `${removed} must not be registered`)
+  }
+  const shell = process.platform === 'win32' ? 'pwsh' : 'bash'
+  const base = 'ask_user_question bash edit job_kill job_list job_output read skill todo_read todo_write web_fetch web_search write'
+    .split(' ')
+    .map((name) => (name === 'bash' ? shell : name))
+  // Delegation tools belong to the optional subagents plugin, not to the base preset.
+  const subagents = ['delegate_subagent', 'list_subagent_presets'].filter((name) => paidax.includes(name))
+  assert.deepEqual(paidax, [...base, ...subagents].sort())
+  assert.equal(paidax.length, 13 + subagents.length)
+  const inventory = await ctx.pluginManager.listPlugins()
+  for (const name of ['@paidax/dsh-appearance', '@paidax/dsh-model-center', '@paidax/dsh-subscription-quota']) {
+    assert(
+      inventory.some((entry) => entry.moduleName === name && entry.fiberPhase === 'active'),
+      `${name} is not active`,
+    )
+  }
+  // A second provider route must resolve exactly the same tools; only the
+  // platform shell tool may differ by name.
+  const routed = await prompt(await agent('paidax', 'probe', 'paidax-probe-alt'))
   assert.deepEqual(
-    paidax,
-    'ask_user_question bash edit job_kill job_list job_output read skill todo_read todo_write web_fetch web_search write'
-      .replace(' bash ', process.platform === 'win32' ? ' pwsh ' : ' bash ')
-      .split(' ')
-      .concat(allPlugins ? ['set_appearance_palette', 'delegate_subagent', 'list_subagent_presets'] : [])
-      .sort(),
+    routed.map((name) => (name === 'pwsh' ? 'bash' : name)),
+    paidax.map((name) => (name === 'pwsh' ? 'bash' : name)),
   )
+  console.log('Routed paidax tools:', routed)
   for (const preset of ['standard', 'minimal']) {
     const names = await prompt(await agent(preset))
     assert.equal(
