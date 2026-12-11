@@ -652,7 +652,6 @@ window.__ModuleLoader__.load({
           if (!current?.found) return null
           const content = nativeCostContent(translate, current.self?.totals, costCurrency(current.self?.byModel))
           if (!content) return null
-          content.hint = translate('costHint')
           const subagents = current.subagents?.totals
           if (current.subagentCount > 0 && subagents && subagents.requests > 0) {
             content.noteText = subagentNoteText(subagents, costCurrency(current.subagents?.byModel))
