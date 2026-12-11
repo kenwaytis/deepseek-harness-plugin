@@ -88,6 +88,11 @@ const usageDomain = defineDomain({
 const actionSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('session'), sessionId: z.string().min(1).max(256) }).strict(),
   z.object({
+    action: z.literal('turnCost'),
+    sessionId: z.string().min(1).max(256),
+    turn: z.number().int().min(0).max(1_000_000),
+  }).strict(),
+  z.object({
     action: z.literal('dashboard'),
     range: z.enum(['1d', '7d', '30d', 'all', 'custom']).optional(),
     startAt: z.number().finite().optional(),
@@ -170,6 +175,7 @@ export async function apply(ctx) {
           if (text.length > 65_536) return reply({ error: 'Payload too large' }, 413)
           const input = actionSchema.parse(JSON.parse(text))
           if (input.action === 'session') return reply(await service.sessionView(input.sessionId))
+          if (input.action === 'turnCost') return reply(await service.turnCostView(input.sessionId, input.turn))
           if (input.action === 'dashboard') return reply(await service.dashboardView(input))
           if (input.action === 'config') {
             const config = await service.updateConfig(input)

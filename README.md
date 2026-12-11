@@ -45,7 +45,7 @@ dsh plugin --profile desktop add --ignore-scripts "$PWD/artifacts/paidax-dsh-app
 | `@paidax/dsh-reader` | 安装后到网页访问设置，将**抓取**提供方切换为 **HTTP → Jina Reader (404/504)**，搜索选择不动。先由 Harness 的 HTTP 抓取器读取 URL，只有 HTTP 404/504 才尝试匿名 Reader。结果注明回退来源；不转交认证头、片段、带查询参数的地址、内网/本地地址或非默认端口。取消、鉴权错误和策略拒绝不转发；Reader 本身失败不触发更多回退。卸载前把抓取提供方切回 HTTP。 |
 | `@paidax/dsh-chatgpt` | 专注 ChatGPT 订阅登录、模型发现和请求渠道。配合模型中心管理模型偏好、上下文与 Fast；无模型中心时保留紧凑账号卡片。原生 `openai` 仍用于 API key，Fast 不保证获准优先处理，并向本机用量插件暴露非敏感 Fast 标记。见 [渠道说明](plugins/chatgpt/README.md)。 |
 | `@paidax/dsh-subscription-quota` | 在聊天输入框下方打开「订阅额度」，查看 ChatGPT 套餐余量和重置时间。需单独在浏览器授权，不需要 Codex CLI，不改变现有聊天渠道；可选向用量插件提供只读快照联动。见 [订阅额度说明](plugins/subscription-quota/README.md)。 |
-| `@paidax/dsh-usage` | 统计全量会话与子代理的输入/缓存读/缓存写/输出 Token 与刊例费用（优先支持 DeepSeek 账户与 ChatGPT），显示 DeepSeek 钱包余额，并联动订阅额度反推 ChatGPT 套餐实际等效额度。见 [用量统计说明](plugins/usage/README.md)。 |
+| `@paidax/dsh-usage` | 统计全量会话与子代理的输入/缓存读/缓存写/输出 Token 与刊例费用（优先支持 DeepSeek 账户与 ChatGPT），在宿主原生会话与每轮用量浮层里各加一行费用，显示 DeepSeek 钱包余额，并联动订阅额度反推 ChatGPT 套餐实际等效额度。见 [用量统计说明](plugins/usage/README.md)。 |
 | `@paidax/dsh-model-center` | **设置 → 模型**统一管理默认对话、标题模型、收藏/隐藏/排序及每模型默认强度/Fast。聊天胶囊先打开强度滑杆，再从模型名称进入列表；保留原生团队协作，Fast 按会话隔离。兼容范围与首版限制见 [模型中心说明](plugins/model-center/README.md)。 |
 | `@paidax/dsh-message-actions` | 在消息下编辑、分支，或删除最后一轮。操作创建新会话，保留原会话。 |
 | `@paidax/dsh-session-delete` | 永久删除 JSONL 会话及其委派的子代理历史。空闲时一键删除，有运行中任务时先确认；占用未释放则提示重试，不在后台补删。独立分叉不受影响。 |
