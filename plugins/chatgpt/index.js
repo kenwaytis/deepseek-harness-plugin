@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { defineDomain, domainTable } from '@deepseek-ai/dsh-storage-domain'
 import { subscription, route } from './provider.js'
 
-import { capabilities, levels } from './capabilities.js'
+import { capabilities, levels, catalogRowSchema } from './capabilities.js'
 
 const overrideSchema = z
   .object({
@@ -22,7 +22,7 @@ const state = defineDomain({
   version: 1,
   tables: {
     catalog: domainTable(
-      z.array(z.object({ id: z.string(), name: z.string() })),
+      z.array(catalogRowSchema),
     ),
     fast: domainTable(z.boolean()),
   },
@@ -131,11 +131,17 @@ export async function apply(ctx) {
     connected: await provider.connected(), busy: !!attempt, url: notice,
     canPaste: !!answer, error: failure,
     models: (catalog.get('models') ?? []).map((x) => ({
-      ...x, ...capabilities(x.id, overrides.get(x.id)).view,
+      id: x.id, name: x.name, ...capabilities(x.id, overrides.get(x.id), x.metadata).view,
       fast: fast.get(x.id) === true,
     })),
   })
-  ctx.provide('paidaxChatgpt', { operate, defaultFast: id => fast.get(id) === true })
+  ctx.provide('paidaxChatgpt', {
+    operate, defaultFast: id => fast.get(id) === true,
+    supportsFast: id => {
+      const row = catalog.get('models')?.find(x => x.id === id)
+      return !!row && capabilities(id, overrides.get(id), row.metadata).view.supportsFast
+    },
+  })
   async function perform(data, req, reply) {
     switch (data?.action) {
 
@@ -175,10 +181,11 @@ export async function apply(ctx) {
             break
           case 'capability': {
             const id = data.model
-            if (!catalog.get('models')?.some((x) => x.id === id))
+            const row = catalog.get('models')?.find((x) => x.id === id)
+            if (!row)
               return reply({ error: '未知模型' }, 400)
             const current = overrides.get(id) ?? {},
-              { defaults, view } = capabilities(id, current)
+              { defaults, view } = capabilities(id, current, row.metadata)
             const next = { ...current }
             if (data.field === 'reset') {
               await overrides.delete(id)

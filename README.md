@@ -75,7 +75,9 @@ Linux/macOS 使用独立 bash，Windows 使用独立 pwsh；只有显式后台�
 
 ### 模型能力
 
-插件随包携带 `@earendil-works/pi-ai@1.6.0` 的 OpenAI Responses 模型目录数据，独立于 1.3.0 的传输依赖；更新数据时运行 `node scripts/snapshot-chatgpt-catalog.js /path/to/pi-ai`。只有账号已发现的模型才会出现在选择器里。个人覆盖按字段优先；无覆盖则采用目录。目录未收录时显示「预设」：272,000 tokens，推理档位 `low / medium / high / xhigh / max`。本地预算不改变服务端限额。0.1.0 升级后直接复用已保存的模型列表、授权及 Fast 设置。
+ChatGPT **0.3.4** 新增 GPT-6.3 Astra：订阅默认上下文 272,000、Codex 最大上下文参考 872,000、最大输出能力 128,000，支持 `low / medium / high / xhigh / max` 与独立 Standard/Fast。优先使用真实账户模型元数据并随模型列表缓存；个人覆盖按字段优先，其次账户目录，再次静态回退。模型中心 **0.1.10** 仍固定优先 High，保留用户偏好，并显示渠道最大输出能力与 Fast 可用性。
+
+插件保留 `@earendil-works/pi-ai@1.6.0` 的旧 OpenAI Responses 模型快照，另带 Codex 0.177.3 的 Astra 订阅回退；两者均独立于 1.3.0 的传输依赖。旧快照更新脚本为 `node scripts/snapshot-chatgpt-catalog.js /path/to/pi-ai`，订阅回退不会被该脚本覆盖。只有账号实际发现且可见的模型才会注册；刷新采用协议版本 0.177.3，成功的空目录会移除不可用模型，网络错误保留缓存。Ultra/Persistent 等 Harness 专属模式直接过滤，音频/视频不注册。不采用公开 API 的 1,050,000 上下文作为订阅预算，也不把输出能力作为每次请求默认 cap。本地预算不改变服务端限额；旧授权、列表、Fast 和覆盖值继续保留。2026-12-12 已使用现有 Pro OAuth 验证五档 Standard 和 Low Fast。详见 [渠道说明](plugins/chatgpt/README.md) 与 [变更记录](plugins/chatgpt/CHANGELOG.md)。
 
 ### 从内置订阅切换
 

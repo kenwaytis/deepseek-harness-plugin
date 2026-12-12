@@ -33,7 +33,7 @@ function png(width, height) {
     chunk('IEND', Buffer.alloc(0)),
   ])
 }
-const root = fileURLToPath(new URL('../plugins/', import.meta.url))
+const root = process.env.PAIDAX_PLUGIN_ROOT ?? fileURLToPath(new URL('../plugins/', import.meta.url))
 const home = await mkdtemp(join(await realpath(tmpdir()), 'paidax-bundles-host-'))
 const dir = join(home, 'profiles', 'validation')
 process.env.DSH_HOME = home

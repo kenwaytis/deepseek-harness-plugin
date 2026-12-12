@@ -13,7 +13,9 @@ import { PiAiAdapter } from '@deepseek-ai/dsh-llm-pi-ai'
 import { randomUUID } from 'node:crypto'
 import { AsyncLocalStorage } from 'node:async_hooks'
 
-import { capabilities } from './capabilities.js'
+import { capabilities, catalogRow } from './capabilities.js'
+// Catalog protocol compatibility, not a claim to be the Codex client.
+export const catalogVersion = '0.177.3'
 export const route = 'paidax-chatgpt'
 const endpoint = 'https://api.openai.com/v1'
 const grantKey = credentialKey(route, 'subscription'),
@@ -40,17 +42,30 @@ async function* classifySubscriptionErrors(stream) {
 }
 
 class SubscriptionAdapter extends PiAiAdapter {
-  constructor(config, requestContext, selectFast, onUsage) {
+  constructor(config, requestContext, selectFast, onUsage, descriptors) {
     super(config)
     this.requestContext = requestContext
     this.selectFast = selectFast
     this.onUsage = onUsage
+    this.descriptors = descriptors
+  }
+
+  describe(info, descriptor) {
+    const effort = descriptor?.defaultReasoningLevel
+    return {
+      ...info,
+      ...(info.reasoning && effort !== undefined ? { reasoning: { ...info.reasoning, defaultEffort: effort } } : {}),
+    }
+  }
+
+  async resolveModel(...args) {
+    return (await this.prepareCall(...args)).model
   }
 
   async *scoped(options, source) {
     // Capture once, before adapter I/O. Concurrent streams never share Fast,
     // and changing a switch cannot alter an already admitted request.
-    const enabled = await this.selectFast(options)
+    const enabled = !options.purpose && options.supportsFast !== false && await this.selectFast(options)
     const iterator = source(options)[Symbol.asyncIterator]()
     let latestUsage
     try {
@@ -82,15 +97,21 @@ class SubscriptionAdapter extends PiAiAdapter {
     }
   }
 
-  stream(options) {
-    return classifySubscriptionErrors(this.scoped(options, value => super.stream(value)))
+  async *stream(options) {
+    const call = await this.prepareCall(options.provider, options.model)
+    yield* call.stream(options)
   }
 
   async prepareCall(...args) {
+    const descriptor = this.descriptors().get(args[1])
     const call = await super.prepareCall(...args)
     return {
       ...call,
-      stream: (options) => classifySubscriptionErrors(this.scoped(options, call.stream)),
+      model: this.describe(call.model, descriptor),
+      stream: (options) => {
+        const request = { ...options, supportsFast: descriptor?.supportsFast, reasoningEffort: options.reasoningEffort ?? descriptor?.defaultReasoningLevel }
+        return classifySubscriptionErrors(this.scoped(request, call.stream))
+      },
     }
   }
 }
@@ -137,26 +158,25 @@ export function subscription(ctx, fast, override = () => undefined,
     credentials,
     authContext: { env: async () => undefined, fileExists: async () => false },
   }
-  let profiles
-  const wireOptions = (model, options) =>
-    requestContext.getStore() === true
-      ? {
-          ...options,
-          onPayload: async (body, m) => ({
-            ...((await options?.onPayload?.(body, m)) ?? body),
-            service_tier: 'priority',
-          }),
-        }
-      : options
+  let profiles, descriptors = new Map()
+  const wireOptions = (model, options) => ({
+    ...options,
+    onPayload: async (body, m) => ({
+      ...((await options?.onPayload?.(body, m)) ?? body),
+      ...(model.supportsParallelToolCalls === undefined ? {} : { parallel_tool_calls: model.supportsParallelToolCalls }),
+      ...(requestContext.getStore() === true && model.supportsFast ? { service_tier: 'priority' } : {}),
+    }),
+  })
   function build(rows) {
-    const models = rows.map(({ id, name }) => ({
-      ...capabilities(id, override(id)).model,
+    const models = rows.map(({ id, name, metadata }) => ({
+      ...capabilities(id, override(id), metadata).model,
       id,
       name,
       api: 'openai-responses',
       provider: route,
       baseUrl: endpoint,
     }))
+    descriptors = new Map(models.map(model => [model.id, model]))
     const piProvider = {
       id: route,
       name: label,
@@ -209,7 +229,7 @@ export function subscription(ctx, fast, override = () => undefined,
         (p) => ctx.get('fs')?.processPathFromHostPath(p),
         ref,
       ),
-  }, requestContext, selectFast, event => ctx.emit?.('paidax-chatgpt/usage', event))
+  }, requestContext, selectFast, event => ctx.emit?.('paidax-chatgpt/usage', event), () => descriptors)
   return {
     adapter,
     build,
@@ -229,13 +249,14 @@ export function subscription(ctx, fast, override = () => undefined,
     async discover(signal) {
       const token = (await collection.getAuth(route, { signal }))?.auth.apiKey
       if (!token) throw new Error('请先登录 ChatGPT 订阅。')
-      const r = await fetch(`${endpoint}/models`, {
+      const r = await fetch(`${endpoint}/models?client_version=${catalogVersion}`, {
         headers: {
           ...attributionHeaders(),
           accept: 'application/json',
           authorization: `Bearer ${token}`,
         },
         redirect: 'error',
+        cache: 'no-store',
         signal,
       })
       if (!r.ok) throw new Error(`ChatGPT 模型列表 HTTP ${r.status}`)
@@ -243,19 +264,13 @@ export function subscription(ctx, fast, override = () => undefined,
       if (!Array.isArray(data?.models))
         throw new Error('无效的 ChatGPT 模型列表')
       const rows = data.models
-        .filter((x) => x.visibility === 'list')
-        .map((x) => ({ id: x.slug, name: x.display_name }))
+        .filter((x) => x?.visibility === 'list')
+        .map(catalogRow)
       if (
-        !rows.length ||
-        rows.some(
-          (x) =>
-            typeof x.id !== 'string' ||
-            !x.id ||
-            typeof x.name !== 'string' ||
-            !x.name,
-        )
+        new Set(rows.map(x => x.id)).size !== rows.length ||
+        rows.some(x => !x.id.trim() || !x.name.trim())
       )
-        throw new Error('没有可用的订阅模型')
+        throw new Error('无效或重复的订阅模型')
       return rows
     },
   }

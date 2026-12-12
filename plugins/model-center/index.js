@@ -69,7 +69,7 @@ export async function apply(ctx, config) {
           return { models: await Promise.all(models.map(async m => ({
             ...await ctx.llm.resolveModelInfo(p.id, m.id), id: m.id, name: m.name,
             key: modelKey(p.id, m.id), provider: p.id, providerName: p.name,
-            supportsFast: p.id === 'paidax-chatgpt',
+            supportsFast: p.id === 'paidax-chatgpt' && (ctx.get('paidaxChatgpt')?.supportsFast?.(m.id) ?? true),
           }))) }
         } catch (e) { return { failure: { provider: p.id, name: p.name, message: e.message } } }
       })).then(rows => ({ models: rows.flatMap(r => r.models ?? []), failures: rows.flatMap(r => r.failure ? [r.failure] : []) }))

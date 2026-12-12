@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { apply, Config } from '../plugins/model-center/index.js'
+import { subscription, route } from '../plugins/chatgpt/provider.js'
 import { defaultEffort, titleEffort, modelKey, orderedModels, fastForRequest } from '../plugins/model-center/policy.js'
 
 const model = (ids = ['low', 'high'], defaultId = 'low') => ({ reasoning: { efforts: ids.map(id => ({ id, name: id })), defaultEffort: defaultId } })
 test('provider defaults use exact capability membership and never approximate a level', () => {
   assert.deepEqual(defaultEffort('deepseek-account', model(['high', 'max'])), { effort: 'max', source: 'channel' })
   assert.deepEqual(defaultEffort('paidax-chatgpt', model()), { effort: 'high', source: 'channel' })
+  assert.deepEqual(defaultEffort('paidax-chatgpt', model(['low', 'medium', 'high'], 'medium')), { effort: 'high', source: 'channel' })
   assert.deepEqual(defaultEffort('deepseek-official', model()), { effort: 'low', source: 'model', unavailable: 'max' })
   assert.deepEqual(defaultEffort('paidax-chatgpt', model(), { effort: 'low' }), { effort: 'low', source: 'custom' })
   assert.deepEqual(defaultEffort('paidax-chatgpt', model(), { effort: 'removed' }), { effort: 'low', source: 'model', unavailable: 'removed' })
@@ -182,4 +184,29 @@ test('reorder swaps adjacent rows instead of repeatedly decrementing equal ranks
   await h.service.execute({ action: 'reorder', provider: 'paidax-chatgpt', model: 'gpt', direction: 'down', revision: 2 })
   const next = await h.service.execute({ action: 'state' })
   assert.deepEqual(orderedModels(next.models, next.preferences).map(m => m.id), ['ds', 'gpt'])
+})
+
+test('model-center persists every Astra effort, rejects Harness modes and sends selections unchanged to subscription', async t => {
+  const id='gpt-6.3-astra', efforts=['low','medium','high','xhigh','max'], h=await harness(t)
+  const p=subscription({credentials:{readRecord:async()=>({kind:'grant',payload:{type:'oauth',access:'subscription-test',refresh:'unused',expires:Date.now()+3600000,clientId:'test'}})}},()=>false,()=>undefined,h.service.resolveFast)
+  p.build([{id,name:'Astra',metadata:{default_reasoning_level:'medium'}}])
+  h.catalog.push(await p.adapter.resolveModel(route,id))
+  h.handlers.get('llm/models-updated')[0]()
+  const bodies=[]
+  t.mock.method(globalThis,'fetch',async(input,init)=>{
+    bodies.push(await new Request(input,init).json())
+    return new Response('data: '+JSON.stringify({type:'response.completed',response:{id:'probe',status:'completed',output:[],usage:{input_tokens:1,output_tokens:1,total_tokens:2}}})+'\n\n',{headers:{'content-type':'text/event-stream'}})
+  })
+  assert.equal((await h.service.execute({action:'select',sessionId:'astra',provider:route,model:id})).current.reasoningEffort,'high')
+  for(const effort of efforts){
+    await h.service.execute({action:'preference',provider:route,model:id,patch:{effort},revision:(await h.service.execute({action:'state'})).revision})
+    const selected=await h.service.execute({action:'select',sessionId:'astra',provider:route,model:id})
+    assert.equal(selected.current.reasoningEffort,effort)
+    await h.service.execute({action:'fast',sessionId:'astra',provider:route,model:id,enabled:effort==='max'})
+    await Array.fromAsync(p.adapter.stream({...selected.current,sessionId:'astra',messages:[]}))
+    assert.equal(bodies.at(-1).reasoning.effort,effort)
+    assert.equal(bodies.at(-1).service_tier,effort==='max'?'priority':undefined)
+  }
+  for(const effort of ['ultra','persistent'])await assert.rejects(h.service.execute({action:'select',sessionId:'astra',provider:route,model:id,useDefault:false,effort}),/Unsupported/)
+  assert.equal(h.settings.models[modelKey(route,id)].effort,'max')
 })

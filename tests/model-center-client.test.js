@@ -8,7 +8,7 @@ const source = await readFile(new URL('../plugins/model-center/client.js', impor
 // Expose helpers only in the isolated test VM; do not add exports to the loader's plugin contract.
 function capsuleHelpers() {
   let helpers
-  runInNewContext(source.replace('    function Composer(', '    capture({ capsuleMaterial, effortText, dust, drainSelection, menuPlacement, panelBounds });\n    function Composer('), {
+  runInNewContext(source.replace('    function Composer(', '    capture({ capsuleMaterial, effortText, dust, drainSelection, menuPlacement, panelBounds, preferred });\n    function Composer('), {
     window: { __ModuleLoader__: { load: m => m.factory(() => ({})) } }, capture: value => { helpers = value },
   })
   return helpers
@@ -128,4 +128,16 @@ test('/model uses the model-center operation rather than native default-writing 
   assert.deepEqual(h.requests.at(-1), { action: 'select', sessionId: 'root', provider: 'p', model: 'm', useDefault: true })
   assert.doesNotMatch(source, /remote\.session\.selectModel/)
   for (const off of h.effects.reverse()) off()
+})
+
+test('Astra UI keeps High as channel preference and uses exactly the five ordinary stops', () => {
+  const { preferred, capsuleMaterial } = capsuleHelpers()
+  const efforts = ['low','medium','high','xhigh','max'].map(id=>({id,name:id}))
+  const m = {provider:'paidax-chatgpt',reasoning:{efforts,defaultEffort:'medium'}}
+  assert.equal(preferred(m,{}).effort,'high')
+  assert.equal(preferred(m,{effort:'max'}).effort,'max')
+  assert.equal(preferred(m,{effort:'low'}).effort,'low')
+  for(let i=0;i<efforts.length;i++)assert.ok(capsuleMaterial(efforts,i))
+  assert.match(source,/m\.reasoning\?\.efforts\.map/)
+  assert.match(source,/m\.provider === 'paidax-chatgpt' && h\(CapabilityEditor/)
 })

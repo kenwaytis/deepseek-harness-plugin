@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import attachmentPackage from '@deepseek-ai/dsh-attachment-local/package.json' with { type: 'json' }
 import { readRequestImageFile } from '@deepseek-ai/dsh-attachment-local'
-import { subscription, route } from '../plugins/chatgpt/provider.js'
+import { subscription, route, catalogVersion } from '../plugins/chatgpt/provider.js'
 const row = { id: 'gpt-4.1', name: 'Account GPT' }
 function fakeContext(hasGrant = true) {
   const map = new Map()
@@ -70,7 +70,7 @@ test('account discovery and Responses stay subscription-only; Fast is an outboun
   t.mock.method(globalThis, 'fetch', async (input, init) => {
     const r = new Request(input, init)
     assert.equal(r.headers.get('authorization'), 'Bearer subscription-test')
-    if (r.url === 'https://api.openai.com/v1/models')
+    if (r.url === `https://api.openai.com/v1/models?client_version=${catalogVersion}`)
       return Response.json({
         models: [{ slug: row.id, display_name: row.name, visibility: 'list' }],
       })
@@ -260,4 +260,113 @@ test('settled ChatGPT requests emit session Fast telemetry and auxiliary purpose
       { sessionId: 'slow-session', model: row.id, purpose: null, fast: false, usage: { inputTokens: 1, outputTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0 } },
     ],
   )
+})
+
+test('Astra discovery retains safe capability fields, filters modes and respects visibility and empty catalogs', async t => {
+  const p = subscription(fakeContext(), () => false)
+  const entry = { slug: 'gpt-6.3-astra', display_name: 'GPT-6.3 Astra', visibility: 'list',
+    context_window: 272000, max_context_window: 872000, default_reasoning_level: 'medium',
+    supported_reasoning_levels: ['low','medium','high','xhigh','max','ultra','persistent'].map(effort=>({effort})),
+    input_modalities: ['text','image','audio'], model_messages: { instructions_template: 'must not cache' },
+  }
+  let models = [entry, { ...entry, slug: 'hidden', visibility: 'hide' }]
+  t.mock.method(globalThis, 'fetch', async (input, init) => {
+    assert.equal(new URL(input).searchParams.get('client_version'), catalogVersion)
+    assert.equal(init.cache, 'no-store')
+    return Response.json({ models })
+  })
+  const rows = await p.discover()
+  assert.deepEqual(rows.map(x=>x.id), ['gpt-6.3-astra'])
+  assert.deepEqual(rows[0].metadata.supported_reasoning_levels.map(x=>x.effort), ['low','medium','high','xhigh','max'])
+  assert.ok(!JSON.stringify(rows).includes('must not cache'))
+  p.build(rows)
+  assert.equal((await p.adapter.resolveModel(route, rows[0].id)).reasoning.defaultEffort, 'medium')
+  models = []
+  assert.deepEqual(await p.discover(), [])
+  models = [entry, entry]
+  await assert.rejects(p.discover(), /重复/)
+})
+
+test('all five Astra efforts cross the adapter into exact wire values in Standard/Fast and auxiliary streams', async t => {
+  const id = 'gpt-6.3-astra', efforts = ['low','medium','high','xhigh','max']
+  const p = subscription(fakeContext(), () => true, () => undefined, options => options.sessionId === 'fast')
+  p.build([{ id, name: 'Astra', metadata: { default_reasoning_level: 'medium', supports_parallel_tool_calls: true } }])
+  const prepared = await p.adapter.prepareCall(route, id), bodies = []
+  t.mock.method(globalThis, 'fetch', async (input, init) => { bodies.push(await new Request(input, init).json()); return response() })
+  await Promise.all(efforts.flatMap(reasoningEffort => ['standard','fast'].map(sessionId =>
+    Array.fromAsync(prepared.stream({ provider: route, model: id, reasoningEffort, sessionId, messages: [], tools: [] })))))
+  for (const effort of efforts) {
+    const matching = bodies.filter(x=>x.reasoning.effort===effort)
+    assert.equal(matching.length, 2)
+    assert.deepEqual(matching.map(x=>x.service_tier).sort(), ['priority', undefined])
+  }
+  assert.ok(bodies.every(x=>x.parallel_tool_calls===true && x.store===false && x.stream===true))
+  for (const reasoningEffort of ['ultra','persistent','disabled']) {
+    await assert.rejects(Array.fromAsync(prepared.stream({ provider: route, model: id, reasoningEffort, messages: [] })), /does not support reasoning/)
+  }
+  await Array.fromAsync(p.adapter.stream({ provider: route, model: id, sessionId:'fast', purpose:'session-title', messages:[] }))
+  assert.equal(bodies.at(-1).service_tier, undefined)
+  assert.equal(bodies.at(-1).reasoning.effort, 'medium')
+})
+
+test('prepared capabilities stay pinned during refresh and Fast awaits; explicit no-Fast catalog is honored', async t => {
+  const id = 'gpt-6.3-astra', gate = Promise.withResolvers()
+  const p = subscription(fakeContext(), () => true, () => undefined, () => gate.promise)
+  p.build([{id,name:'Astra',metadata:{default_reasoning_level:'low'}}])
+  const prepared = await p.adapter.prepareCall(route,id)
+  const task = Array.fromAsync(prepared.stream({provider:route,model:id,messages:[]}))
+  const bodies = []
+  t.mock.method(globalThis,'fetch',async(input,init)=>{bodies.push(await new Request(input,init).json());return response()})
+  p.build([{id,name:'Astra',metadata:{default_reasoning_level:'high', service_tiers:[]}}])
+  gate.resolve(true)
+  await task
+  assert.equal(bodies[0].reasoning.effort,'low')
+  assert.equal(bodies[0].service_tier,'priority')
+  await Array.fromAsync(p.adapter.stream({provider:route,model:id,messages:[]}))
+  assert.equal(bodies[1].reasoning.effort,'high')
+  assert.equal(bodies[1].service_tier,undefined)
+})
+
+test('Astra streams tool calls and replays multi-turn history while effort changes stay exact', async t => {
+  const id='gpt-6.3-astra', p=subscription(fakeContext(),()=>false)
+  p.build([{id,name:'Astra'}])
+  const bodies=[]
+  const item={type:'function_call',id:'fc_probe',call_id:'call_probe',name:'probe',arguments:'{"value":1}'}
+  t.mock.method(globalThis,'fetch',async(input,init)=>{
+    bodies.push(await new Request(input,init).json())
+    if(bodies.length>1)return response()
+    return sse([
+      {type:'response.created',response:{id:'resp_tool'}},
+      {type:'response.output_item.added',output_index:0,item:{...item,arguments:''}},
+      {type:'response.function_call_arguments.delta',output_index:0,delta:item.arguments},
+      {type:'response.output_item.done',output_index:0,item},
+      {type:'response.completed',response:{id:'resp_tool',status:'completed',output:[item],usage:{input_tokens:10,output_tokens:3,total_tokens:13}}},
+    ])
+  })
+  const messages=[{role:'user',content:[{type:'text',text:'Use probe then explain.'}]}]
+  const tools=[{name:'probe',description:'Probe',parameters:{type:'object',properties:{value:{type:'number'}},required:['value'],additionalProperties:false}}]
+  const first=await Array.fromAsync(p.adapter.stream({provider:route,model:id,messages,tools,reasoningEffort:'low',sessionId:'history'}))
+  assert.equal(first.at(-1).reason.kind,'tool-calls')
+  const block=first.find(x=>x.type==='block-end').block
+  assert.equal(block.name,'probe')
+  messages.push({id:'assistant-1',role:'assistant',source:{kind:'model',provider:route,model:id,replayState:first.at(-1).replayState},content:[block]},
+    {id:'tool-1',role:'tool',toolCallId:block.id,source:{kind:'tool',callId:block.id},content:[{type:'text',text:'{"value":2}'}]})
+  const second=await Array.fromAsync(p.adapter.stream({provider:route,model:id,messages,tools,reasoningEffort:'max',sessionId:'history'}))
+  assert.equal(second.at(-1).reason.kind,'stop')
+  assert.ok(bodies[1].input.some(x=>x.type==='function_call_output'&&x.output.includes('value')))
+  assert.equal(bodies[1].reasoning.effort,'max')
+  assert.equal(bodies[0].prompt_cache_key,bodies[1].prompt_cache_key)
+  assert.equal(bodies[1].input.some(x=>x.type==='configuration_update'),false,'direct ChatGPT OAuth uses top-level effort')
+})
+
+test('cancelled subscription stream terminates without retry or API-key fallback', async t => {
+  const p=subscription(fakeContext(),()=>false)
+  p.build([{id:'gpt-6.3-astra',name:'Astra'}])
+  const controller=new AbortController()
+  t.mock.method(globalThis,'fetch',async(_input,init)=>{
+    controller.abort()
+    init.signal.throwIfAborted()
+  })
+  const chunks=await Array.fromAsync(p.adapter.stream({provider:route,model:'gpt-6.3-astra',messages:[],signal:controller.signal}))
+  assert.ok(chunks.at(-1)?.reason, 'adapter emits a terminal result on cancellation')
 })

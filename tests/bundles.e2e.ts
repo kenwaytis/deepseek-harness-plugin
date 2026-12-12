@@ -30,7 +30,7 @@ it('loads alpha.3 model-center bundles, preserves subscription settings and edit
           scope: 'chatgpt.tokens.use.direct',
         })
       }
-      if (url === 'https://api.openai.com/v1/models') {
+      if (url.startsWith('https://api.openai.com/v1/models?client_version=')) {
         expect(new Headers(init?.headers).get('authorization')).toBe(
           'Bearer subscription-test',
         )

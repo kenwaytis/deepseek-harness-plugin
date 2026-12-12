@@ -146,13 +146,13 @@ window.__ModuleLoader__.load({
                 pref.effort && !m.reasoning?.efforts.some(e => e.id === pref.effort) && option(pref.effort, `${pref.effort} · ${t('unavailable')}`),
                 m.reasoning?.efforts.map(e => option(e.id, `${label(t, e.id)} · ${e.id}`))),
               h('small', null, def.fallback ? t('fallback') : t(def.source))),
-            h('div', null, h('small', null, `${t('capacity')}: ${m.context?.contextWindow?.toLocaleString() ?? '—'}`), h('br'), h('small', null, `${t('output')}: ${m.defaultMaxTokens?.toLocaleString() ?? '—'}`))),
+            h('div', null, h('small', null, `${t('capacity')}: ${m.context?.contextWindow?.toLocaleString() ?? '—'}`), h('br'), h('small', null, `${t('output')}: ${((m.provider === 'paidax-chatgpt' ? channel?.models.find(x => x.id === m.id)?.maxTokens : undefined) ?? m.defaultMaxTokens)?.toLocaleString() ?? '—'}`))),
           m.supportsFast && h(Switch, { text: t('fastDefault'), checked: state.effectiveFast?.[m.key] ?? pref.fast, disabled: pending || !state.writable, onChange: fast => save({ fast }) }),
           h('div', { className: 'pmc-tools' }, h('label', { className: 'pmc-check' }, h('input', { type: 'checkbox', checked: !!pref.hidden, disabled: pending || !state.writable, onChange: e => save({ hidden: e.target.checked }) }), t('hidden')),
             button('↑', () => act({ action: 'reorder', ...route, direction: 'up', revision: state.revision }), { title: t('up'), 'aria-label': t('up'), disabled: pending || !state.writable }),
             button('↓', () => act({ action: 'reorder', ...route, direction: 'down', revision: state.revision }), { title: t('down'), 'aria-label': t('down'), disabled: pending || !state.writable }),
             button(t('setDefault'), () => act({ action: 'default', ...route }), { disabled: pending || !state.writable || same(state.default, route) })),
-          m.supportsFast && h(CapabilityEditor, { model: m, channel, channelAct, pending, t })))
+          m.provider === 'paidax-chatgpt' && h(CapabilityEditor, { model: m, channel, channelAct, pending, t })))
     }
     function Channels({ state, channelAct, apiAct, account, accountAct, pending, t }) {
       const [secret, setSecret] = useState(''), [callback, setCallback] = useState('')
