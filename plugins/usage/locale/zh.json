@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "用量与额度统计",
-    "description": "统计各模型 Token（区分未缓存输入、缓存读、缓存写与输出）及等效费用，联动 DeepSeek 账户余额并反推 ChatGPT 套餐实际等效额度。"
+    "description": "统计各模型 Token（区分未缓存输入、缓存读、缓存写与输出）及等效费用，在宿主原生会话与每轮用量浮层中显示费用，联动 DeepSeek 账户余额并反推 ChatGPT 套餐实际等效额度。"
   }
 }

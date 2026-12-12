@@ -15,6 +15,11 @@ window.__ModuleLoader__.load({
         back: '返回对话',
         chip: '花费',
         chipTitle: '查看当前会话用量与费用明细',
+        cost: '费用',
+        costHint: '按官网刊例价折算，含缓存读写与峰谷价；ChatGPT 订阅为等效花费。',
+        costPartialHint: '{count} 个请求未匹配单价，费用仅含已定价部分。',
+        costUnpricedHint: '这些请求暂未匹配单价，无法折算费用。',
+        costSubagentNote: '（子代理另计 {cost}）',
         openBoard: '打开用量与额度看板',
         refresh: '刷新',
         refreshing: '正在刷新…',
@@ -140,6 +145,11 @@ window.__ModuleLoader__.load({
         back: 'Back to chat',
         chip: 'Spend',
         chipTitle: 'Inspect session usage and cost breakdown',
+        cost: 'Cost',
+        costHint: 'Estimated at official list prices, including cache traffic and peak/off-peak rates; ChatGPT subscription values are equivalent spend.',
+        costPartialHint: '{count} requests have no matching price rule; only priced requests are counted.',
+        costUnpricedHint: 'These requests have no matching price rule yet.',
+        costSubagentNote: ' (subagents {cost})',
         openBoard: 'Open usage & quota board',
         refresh: 'Refresh',
         refreshing: 'Refreshing…',
@@ -265,6 +275,11 @@ window.__ModuleLoader__.load({
         back: '会話に戻る',
         chip: 'コスト',
         chipTitle: 'このセッションの使用量とコスト内訳を表示',
+        cost: '費用',
+        costHint: '公式定価で換算（キャッシュ入出力・ピーク／オフピーク料金を含む）。ChatGPT サブスクは相当額です。',
+        costPartialHint: '{count} 件のリクエストは単価未設定のため、設定済み分のみ換算しています。',
+        costUnpricedHint: 'これらのリクエストは単価が未設定のため換算できません。',
+        costSubagentNote: '（サブエージェント別途 {cost}）',
         openBoard: '使用量ダッシュボードを開く',
         refresh: '更新',
         refreshing: '更新中…',
@@ -515,6 +530,233 @@ window.__ModuleLoader__.load({
       return t('winMin', { count: Math.round(seconds / 60) })
     }
 
+    const NATIVE_SESSION_USAGE = '[data-session-stats-usage]'
+    const NATIVE_TURN_USAGE = '[data-turn-usage-details]'
+    const COST_ROW_ATTR = 'data-paidax-cost-row'
+
+    function costCurrency(rows) {
+      const currencies = new Set()
+      for (const row of rows || []) {
+        if (!row || row.matched !== true) continue
+        if (row.currency === 'CNY' || row.currency === 'USD') currencies.add(row.currency)
+      }
+      return currencies.size === 1 ? [...currencies][0] : null
+    }
+
+    function fmtNativeCost(amounts, currency) {
+      const cny = Number(amounts?.cny) || 0
+      const usd = Number(amounts?.usd) || 0
+      if (currency === 'USD') return fmtMoneyVal(usd, '$')
+      if (currency === 'CNY') return fmtMoneyVal(cny, '¥')
+      return `${fmtMoneyVal(cny, '¥')} / ${fmtMoneyVal(usd, '$')}`
+    }
+
+    function nativeCostContent(t, amounts, currency) {
+      if (!amounts || !(amounts.requests > 0)) return null
+      const unpriced = Math.max(0, Number(amounts.unpricedRequests) || 0)
+      if (amounts.requests - unpriced <= 0) return { value: t('unpriced'), noteText: '', hint: t('costUnpricedHint') }
+      return {
+        value: `${fmtNativeCost(amounts, currency)}${unpriced > 0 ? '*' : ''}`,
+        noteText: '',
+        hint: unpriced > 0 ? t('costPartialHint', { count: unpriced }) : t('costHint'),
+      }
+    }
+
+    function nativeRowAnchor(trigger) {
+      for (let node = trigger; node && node !== document.body; node = node.parentElement) {
+        if (node instanceof HTMLElement) {
+          const name = node.style.getPropertyValue('anchor-name')
+          if (name) return name
+        }
+      }
+      return ''
+    }
+
+    /**
+     * Append one localized cost row to the host-rendered usage dialogs: the
+     * session `Token 用量` dialog under the composer and the per-Turn `本轮用量`
+     * dialog under a settled reply. The host offers no slot inside either
+     * dialog, so the row rides the native `dt`/`dd` grid through the markers
+     * those dialogs publish. A host without the markers keeps the native
+     * dialogs untouched.
+     */
+    function useNativeCostRows({ sessionId, data, t }) {
+      const stateRef = useRef({ data, t })
+      stateRef.current.data = data
+      stateRef.current.t = t
+      const syncRef = useRef(null)
+      const totalsSignature = data?.found
+        ? `${data.self?.totals?.requests ?? 0}:${data.self?.totals?.cny ?? 0}:${data.self?.totals?.usd ?? 0}:${data.subagents?.totals?.cny ?? 0}:${data.subagents?.totals?.usd ?? 0}`
+        : ''
+      const costLabel = t('cost')
+
+      useEffect(() => {
+        if (!sessionId) return
+        const tracked = new Map()
+        const rows = new WeakMap()
+        const cache = new Map()
+        const requested = new Set()
+        let disposed = false
+
+        const translate = (key, vars) => stateRef.current.t(key, vars)
+
+        function removeRow(dl) {
+          rows.delete(dl)
+          for (const node of dl.querySelectorAll(`[${COST_ROW_ATTR}]`)) node.remove()
+        }
+
+        function ensureRow(dl) {
+          let row = rows.get(dl)
+          if (row) return row
+          const dt = document.createElement('dt')
+          dt.setAttribute(COST_ROW_ATTR, '')
+          const dd = document.createElement('dd')
+          dd.setAttribute(COST_ROW_ATTR, '')
+          const value = document.createTextNode('')
+          const note = document.createElement('span')
+          note.style.color = 'var(--dsw-alias-label-tertiary)'
+          note.style.marginInlineStart = '6px'
+          const noteText = document.createTextNode('')
+          note.append(noteText)
+          dd.append(value, note)
+          row = { dt, dd, value, note, noteText, signature: null }
+          rows.set(dl, row)
+          return row
+        }
+
+        // Writing identical text would still queue a childList mutation and
+        // retrigger this dialog's observer forever, so each write is guarded by
+        // a signature and by comparing the existing text node value.
+        function paint(dl, content) {
+          if (!content) { removeRow(dl); return }
+          const row = ensureRow(dl)
+          const label = translate('cost')
+          const signature = `${label}\u0000${content.value}\u0000${content.noteText}\u0000${content.hint}`
+          if (row.signature !== signature) {
+            if (row.dt.textContent !== label) row.dt.textContent = label
+            if (row.value.nodeValue !== content.value) row.value.nodeValue = content.value
+            if (row.noteText.nodeValue !== content.noteText) row.noteText.nodeValue = content.noteText
+            row.note.hidden = content.noteText === ''
+            row.dd.title = content.hint
+            row.signature = signature
+          }
+          if (dl.lastElementChild !== row.dd || row.dd.previousElementSibling !== row.dt) dl.append(row.dt, row.dd)
+        }
+
+        function subagentNoteText(amounts, currency) {
+          return translate('costSubagentNote', { cost: fmtNativeCost(amounts, currency) })
+        }
+
+        function sessionContent() {
+          const current = stateRef.current.data
+          if (!current?.found) return null
+          const content = nativeCostContent(translate, current.self?.totals, costCurrency(current.self?.byModel))
+          if (!content) return null
+          const subagents = current.subagents?.totals
+          if (current.subagentCount > 0 && subagents && subagents.requests > 0) {
+            content.noteText = subagentNoteText(subagents, costCurrency(current.subagents?.byModel))
+          }
+          return content
+        }
+
+        function shownTurn(dialog) {
+          const anchor = dialog.style.getPropertyValue('position-anchor')
+          const triggers = [...document.querySelectorAll('[data-turn-tail] [aria-haspopup="dialog"][aria-expanded="true"]')]
+          const chosen = (anchor ? triggers.find(trigger => nativeRowAnchor(trigger) === anchor) : undefined)
+            ?? (triggers.length === 1 ? triggers[0] : undefined)
+          if (!chosen) return null
+          const turn = Number(chosen.closest('[data-turn-tail]')?.getAttribute('data-turn-tail'))
+          return Number.isSafeInteger(turn) && turn >= 0 ? turn : null
+        }
+
+        function requestTurn(turn) {
+          const key = String(turn)
+          if (requested.has(key)) return
+          requested.add(key)
+          callApi({ action: 'turnCost', sessionId, turn })
+            .then(result => { if (!disposed) cache.set(turn, result?.found ? result : null) })
+            .catch(() => { if (!disposed) cache.set(turn, null) })
+            .then(() => {
+              requested.delete(key)
+              if (!disposed) syncAll()
+            })
+        }
+
+        function syncDialog(dialog) {
+          if (disposed || !dialog.isConnected) return
+          const sessionDl = dialog.querySelector(NATIVE_SESSION_USAGE)
+          if (sessionDl) { paint(sessionDl, sessionContent()); return }
+          const turnDl = dialog.querySelector(NATIVE_TURN_USAGE)
+          if (!turnDl) return
+          const turn = shownTurn(dialog)
+          if (turn === null) { removeRow(turnDl); return }
+          if (!cache.has(turn)) { removeRow(turnDl); requestTurn(turn); return }
+          const entry = cache.get(turn)
+          paint(turnDl, entry === null ? null : nativeCostContent(translate, entry, entry.currency ?? null))
+        }
+
+        function attach(dialog) {
+          const existing = tracked.get(dialog)
+          if (existing) { syncDialog(dialog); return }
+          const observer = new MutationObserver(() => syncDialog(dialog))
+          observer.observe(dialog, { childList: true, subtree: true })
+          tracked.set(dialog, observer)
+          syncDialog(dialog)
+        }
+
+        function detach(dialog) {
+          const observer = tracked.get(dialog)
+          if (!observer) return
+          observer.disconnect()
+          tracked.delete(dialog)
+        }
+
+        function syncAll() {
+          if (disposed) return
+          for (const dialog of document.body.querySelectorAll(':scope > [role="dialog"]')) {
+            if (dialog.querySelector(`${NATIVE_SESSION_USAGE},${NATIVE_TURN_USAGE}`)) attach(dialog)
+          }
+          for (const dialog of [...tracked.keys()]) {
+            if (dialog.isConnected) syncDialog(dialog)
+            else detach(dialog)
+          }
+        }
+
+        syncRef.current = syncAll
+        const bodyObserver = new MutationObserver(records => {
+          if (disposed) return
+          for (const record of records) {
+            for (const node of record.addedNodes) {
+              if (node.nodeType === 1 && node.getAttribute?.('role') === 'dialog') attach(node)
+            }
+            for (const node of record.removedNodes) {
+              if (node.nodeType === 1) detach(node)
+            }
+          }
+          syncAll()
+        })
+        bodyObserver.observe(document.body, { childList: true })
+        syncAll()
+
+        return () => {
+          disposed = true
+          syncRef.current = null
+          bodyObserver.disconnect()
+          for (const [dialog, observer] of tracked) {
+            observer.disconnect()
+            for (const dl of dialog.querySelectorAll(`${NATIVE_SESSION_USAGE},${NATIVE_TURN_USAGE}`)) removeRow(dl)
+          }
+          tracked.clear()
+          cache.clear()
+          requested.clear()
+        }
+      }, [sessionId, costLabel])
+
+      useEffect(() => {
+        syncRef.current?.()
+      }, [totalsSignature])
+    }
+
     function SplitBar({ totals, t }) {
       const sum = (totals.input || 0) + (totals.cacheRead || 0) + (totals.cacheWrite || 0) + (totals.output || 0)
       if (!sum) return null
@@ -546,6 +788,8 @@ window.__ModuleLoader__.load({
           if (!signal?.aborted) setError(err?.message || 'error')
         }
       }, [sessionId])
+
+      useNativeCostRows({ sessionId, data, t })
 
       useEffect(() => {
         const ac = new AbortController()
@@ -587,7 +831,9 @@ window.__ModuleLoader__.load({
       const hasAny = combined && combined.requests > 0
       const hasPriced = combined && (combined.cny > 0 || combined.usd > 0 || combined.unpricedRequests < combined.requests)
       const allUsd = hasPriced && data?.combined?.byModel?.filter(m => m.matched).every(m => m.currency === 'USD')
-      const chipAmount = allUsd ? fmtMoneyVal(combined.usd, '$') : fmtMoneyVal(combined.cny, '¥')
+      // The dock may render before the first session response arrives; only read
+      // the totals once they exist, or the Host blanks the whole slot entry.
+      const chipAmount = hasAny ? (allUsd ? fmtMoneyVal(combined.usd, '$') : fmtMoneyVal(combined.cny, '¥')) : ''
       const labelText = hasAny
         ? (hasPriced ? `${t('chip')} · ${chipAmount}` : `${t('chip')} · ${fmtTokens(combined.totalTokens)}`)
         : t('chip')

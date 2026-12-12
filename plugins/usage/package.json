@@ -1,6 +1,6 @@
 {
   "name": "@paidax/dsh-usage",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Track per-model token usage, cached/uncached costs, DeepSeek wallet balance, and inferred ChatGPT plan capacity",
   "type": "module",
   "main": "./index.js",

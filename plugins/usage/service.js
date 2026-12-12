@@ -400,6 +400,32 @@ export function createUsageService({
     }
   }
 
+  async function turnCostView(sessionId, turn) {
+    const config = getConfig()
+    const loaded = await readSingleSession(sessionId)
+    const records = (loaded?.byId.get(sessionId)?.records ?? []).filter(rec => rec.turn === turn)
+    const totals = emptyBucket()
+    const currencies = new Set()
+    for (const rec of records) {
+      const priced = priceRecord(rec, config)
+      addToBucket(totals, rec, priced)
+      if (priced.matched && (priced.currency === 'CNY' || priced.currency === 'USD')) currencies.add(priced.currency)
+    }
+    const finalized = finalizeBucket(totals)
+    return {
+      turn,
+      found: records.length > 0,
+      requests: finalized.requests,
+      totalTokens: finalized.totalTokens,
+      cny: finalized.cny,
+      usd: finalized.usd,
+      unpricedRequests: finalized.unpricedRequests,
+      fastRequests: finalized.fastRequests,
+      peakRequests: finalized.peakRequests,
+      currency: currencies.size === 1 ? [...currencies][0] : null,
+    }
+  }
+
   async function readDeepSeekAccount({ refresh = false, locale = 'zh-CN', timezoneOffsetSeconds = 8 * 3600 } = {}) {
     const account = getDeepSeekAccount()
     if (!account) return { available: false, status: 'unavailable', links: null, balance: null }
@@ -651,6 +677,7 @@ export function createUsageService({
     onQuotaSnapshot,
     scheduleAutoQuotaSample,
     sessionView,
+    turnCostView,
     dashboardView,
     resetCalibration,
     close,

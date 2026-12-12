@@ -1541,12 +1541,25 @@
         "ja": "使用量とプラン残量"
       },
       "description": {
-        "en": "Track per-model tokens (input, cache read, cache write, output) and costs, show DeepSeek wallet balance, and infer ChatGPT plan equivalent capacity.",
-        "zh": "统计各模型 Token（区分未缓存输入、缓存读、缓存写与输出）及等效费用，联动 DeepSeek 账户余额并反推 ChatGPT 套餐实际等效额度。",
-        "ja": "モデル別のトークン（入力・キャッシュ読取・キャッシュ書込・出力）と換算コストを集計し、DeepSeek 残高表示と ChatGPT プランの実質容量推定を行います。"
+        "en": "Track per-model tokens (input, cache read, cache write, output) and costs, add cost to the native session and per-turn usage dialogs, show DeepSeek wallet balance, and infer ChatGPT plan equivalent capacity.",
+        "zh": "统计各模型 Token（区分未缓存输入、缓存读、缓存写与输出）及等效费用，在宿主原生会话与每轮用量浮层中显示费用，联动 DeepSeek 账户余额并反推 ChatGPT 套餐实际等效额度。",
+        "ja": "モデル別のトークン（入力・キャッシュ読取・キャッシュ書込・出力）と換算コストを集計してネイティブの使用量パネルに費用を表示し、DeepSeek 残高表示と ChatGPT プランの実質容量推定を行います。"
       },
       "author": "paidax",
       "versions": [
+        {
+          "version": "0.1.2",
+          "publishTimestamp": 1796955244,
+          "engines": {
+            "dsh": "0.2.2-rc.5 || 0.2.3-alpha.3"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/kenwaytis/deepseek-harness-plugin.git",
+            "commit": "6fd4ddc18b2493228dfb2a97d2d19beebb97cbb7",
+            "path": "plugins/usage"
+          }
+        },
         {
           "version": "0.1.1",
           "publishTimestamp": 1796784171,

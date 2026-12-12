@@ -203,6 +203,49 @@ test('session extraction skips fork inherited prefix, preserves retries, matches
   assert.deepEqual(ids, ['root', 'sub-1', 'sub-2'])
 })
 
+test('per-turn cost keeps retried attempts in the billed Turn and flags unpriced routes', async (t) => {
+  const time = Date.parse('2026-12-08T10:30:00+08:00') // Tuesday peak hour in Beijing
+  const header = { id: 's', createdAt: time - 20_000 }
+  const usage = { inputTokens: 1_000_000, outputTokens: 0 }
+  const events = [
+    { type: 'request/header', time: time - 10_000, data: { header: { config: { provider: 'deepseek-account', model: 'deepseek-flash' } } } },
+    // A failed attempt is billed, then the retried settlement adds its own usage.
+    { type: 'assistant/attempt', time: time - 9_000, data: { turn: 1, step: 1, stream: [{ type: 'chunk', chunk: { type: 'usage', usage } }] } },
+    { type: 'llm/retry-started', time: time - 8_000, data: { turn: 1, step: 1 } },
+    { type: 'assistant/message', time: time - 7_000, data: { turn: 1, step: 1, usage } },
+    { type: 'request/header', time: time - 6_000, data: { header: { config: { provider: 'unknown-provider', model: 'mystery-model' } } } },
+    { type: 'assistant/message', time: time - 5_000, data: { turn: 2, step: 1, usage: { inputTokens: 2_000, outputTokens: 0 } } },
+  ]
+  const sessionPersistence = {
+    async list() { return [{ header, revision: 1 }] },
+    async open() {
+      return {
+        header,
+        inheritedEventCount: 0,
+        async read() { return { events } },
+        async close() {},
+      }
+    },
+  }
+  const service = createUsageService({
+    db: memoryDb(), sessionPersistence, sessions: { list: () => [], get: () => undefined }, now: () => time,
+  })
+  t.after(() => service.close())
+
+  const retried = await service.turnCostView('s', 1)
+  assert.equal(retried.found, true)
+  assert.equal(retried.requests, 2)
+  assert.equal(retried.cny, 4) // ¥2 peak input per billed request
+  assert.equal(retried.currency, 'CNY')
+
+  const unpriced = await service.turnCostView('s', 2)
+  assert.equal(unpriced.found, true)
+  assert.equal(unpriced.unpricedRequests, 1)
+  assert.equal(unpriced.cny, 0)
+  assert.equal(unpriced.currency, null)
+  assert.equal((await service.turnCostView('s', 3)).found, false)
+})
+
 test('quota calibration infers effective ChatGPT capacity, skips resets and rejects external-usage outliers', () => {
   const t0 = Date.parse('2026-12-08T10:00:00Z')
   const resets1 = t0 + 18_000_000
@@ -327,6 +370,13 @@ test('usage service aggregates live & persisted sessions, auxiliary calls, DeepS
   assert.equal(single.self.totals.cny, 2) // DeepSeek flash peak input = ¥2
   assert.ok(Math.abs(single.subagents.totals.usd - 0.4) < 1e-9) // gpt-6-luna >272k ($0.2/M) * 2x Fast = $0.4
 
+  const turnOne = await service.turnCostView('s-ds', 1)
+  assert.equal(turnOne.found, true)
+  assert.equal(turnOne.requests, 1)
+  assert.equal(turnOne.cny, 2)
+  assert.equal(turnOne.currency, 'CNY')
+  assert.equal((await service.turnCostView('s-ds', 9)).found, false)
+
   const dash = await service.dashboardView({ range: '1d', timezoneOffsetSeconds: 8 * 3600 })
   assert.equal(dash.deepseekAccount.balance.value[0].balance, '12.50')
   assert.equal(dash.deepseekAccount.monthLocalCny, 2)
@@ -362,6 +412,18 @@ test('usage service aggregates live & persisted sessions, auxiliary calls, DeepS
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'dashboard', range: '30d' }),
     }))
     assert.equal(okResp.status, 200)
+
+    const turnResp = await registeredRoute.fetch(new Request('http://test' + routePath, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'turnCost', sessionId: 's-ds', turn: 1 }),
+    }))
+    assert.equal(turnResp.status, 200)
+    const turnBody = await turnResp.json()
+    assert.equal(turnBody.request, undefined)
+    assert.equal(turnBody.found, true)
+    assert.equal(turnBody.cny, 2)
+    assert.equal((await registeredRoute.fetch(new Request('http://test' + routePath, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'turnCost', sessionId: 's-ds', turn: -1 }),
+    }))).status, 400)
   } finally {
     await cleanup()
   }
@@ -403,4 +465,49 @@ test('client plugin registers main, sidebar, settings link and composer dock wit
   assert.equal(typeof settingsReg.opts.inject().openDashboard, 'function')
   settingsReg.opts.inject().openDashboard()
   assert.equal(selectedPanel, 'paidax-usage')
+})
+
+test('client cost rows ride only the host dialog markers and match the channel currency', async () => {
+  const source = await clientSource()
+  assert.match(source, /data-session-stats-usage/)
+  assert.match(source, /data-turn-usage-details/)
+  assert.match(source, /MutationObserver/)
+  assert.match(source, /position-anchor/)
+  assert.doesNotMatch(source, /document\.body\.(append|appendChild)|innerHTML/)
+
+  const money = source.match(/    function fmtMoneyVal\(amount, symbol\) \{[\s\S]*?\n    \}/)?.[0]
+  const currency = source.match(/    function costCurrency\(rows\) \{[\s\S]*?\n    \}/)?.[0]
+  const format = source.match(/    function fmtNativeCost\(amounts, currency\) \{[\s\S]*?\n    \}/)?.[0]
+  const content = source.match(/    function nativeCostContent\(t, amounts, currency\) \{[\s\S]*?\n    \}/)?.[0]
+  assert.ok(money && currency && format && content)
+  const helpers = runInNewContext(`(() => {
+    ${money.trim()}
+    ${currency.trim()}
+    ${format.trim()}
+    ${content.trim()}
+    return { costCurrency, fmtNativeCost, nativeCostContent }
+  })()`)
+
+  assert.equal(helpers.costCurrency([{ matched: true, currency: 'CNY' }, { matched: true, currency: 'CNY' }]), 'CNY')
+  assert.equal(helpers.costCurrency([{ matched: true, currency: 'USD' }]), 'USD')
+  assert.equal(helpers.costCurrency([{ matched: true, currency: 'CNY' }, { matched: true, currency: 'USD' }]), null)
+  assert.equal(helpers.costCurrency([{ matched: false, currency: 'CNY' }]), null)
+  assert.equal(helpers.costCurrency([]), null)
+
+  assert.equal(helpers.fmtNativeCost({ cny: 1.234, usd: 0.171 }, 'CNY'), '¥1.23')
+  assert.equal(helpers.fmtNativeCost({ cny: 1.234, usd: 0.171 }, 'USD'), '$0.171')
+  assert.equal(helpers.fmtNativeCost({ cny: 1.234, usd: 0.171 }, null), '¥1.23 / $0.171')
+
+  const t = key => key
+  assert.equal(helpers.nativeCostContent(t, { requests: 0 }, 'CNY'), null)
+  const priced = helpers.nativeCostContent(t, { requests: 2, unpricedRequests: 0, cny: 2, usd: 0.28 }, 'CNY')
+  assert.deepEqual({ ...priced }, { value: '¥2.00', noteText: '', hint: 'costHint' })
+  assert.equal(
+    helpers.nativeCostContent(t, { requests: 2, unpricedRequests: 1, cny: 1, usd: 0.14 }, 'CNY').value,
+    '¥1.00*',
+  )
+  assert.equal(
+    helpers.nativeCostContent(t, { requests: 1, unpricedRequests: 1, cny: 0, usd: 0 }, null).value,
+    'unpriced',
+  )
 })
